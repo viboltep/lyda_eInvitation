@@ -40,8 +40,10 @@ rsync -avz --delete \
   --exclude 'Lyda eInvitation' \
   --exclude 'data' \
   --exclude 'backups' \
+  --exclude 'deploy/bin' \
+  --exclude 'logs' \
   --exclude 'tsconfig.tsbuildinfo' \
-  "${RSYNC_MEDIA_EXCLUDES[@]}" \
+  ${RSYNC_MEDIA_EXCLUDES[@]+"${RSYNC_MEDIA_EXCLUDES[@]}"} \
   "${PROJECT_ROOT}/" "${REMOTE}:${APP_DIR}/"
 
 if [ "${SKIP_LOCAL_MEDIA:-0}" != "1" ] && [ -d "${PROJECT_ROOT}/public/uploads" ]; then
@@ -61,7 +63,7 @@ if [ -f "${PROJECT_ROOT}/prisma/dev.db" ]; then
   fi
 fi
 
-ssh "${REMOTE}" bash -s -- "${APP_DIR}" "${DROPLET_IP}" <<'EOF'
+ssh -o ServerAliveInterval=30 "${REMOTE}" bash -s -- "${APP_DIR}" "${DROPLET_IP}" <<'EOF'
 set -euo pipefail
 APP_DIR="$1"
 DROPLET_IP="$2"
@@ -91,7 +93,7 @@ echo "==> Building and starting Docker containers..."
 docker compose up -d --build
 
 echo "==> Syncing Prisma schema..."
-docker compose exec -T app npx prisma db push --skip-generate
+docker compose exec -T app node /app/node_modules/prisma/build/index.js db push --skip-generate
 
 echo "==> Waiting for health check..."
 sleep 3

@@ -289,6 +289,7 @@ async function ensureFontsLoaded() {
   if (typeof document === 'undefined' || !('fonts' in document)) return;
   try {
     await Promise.allSettled([
+      document.fonts.load('400 36px "Khmer OS Muol Light"'),
       document.fonts.load('400 36px "Moul"'),
       document.fonts.load('700 32px "Kantumruy Pro"'),
       document.fonts.load('500 24px "Kantumruy Pro"'),
@@ -371,7 +372,7 @@ export async function renderInvitationCardDataUrl(
 
   // Royal Khmer Heading
   ctx.fillStyle = '#8c1d40';
-  ctx.font = '400 38px "Moul", "Kantumruy Pro", serif';
+  ctx.font = '400 38px "Khmer OS Muol Light", "Moul", "Kantumruy Pro", serif';
   ctx.fillText('សិរីមង្គលអាពាហ៍ពិពាហ៍', centerX, 138);
 
   // English subtitle

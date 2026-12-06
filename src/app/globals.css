@@ -1,5 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Fasthand&family=Freehand&family=Great+Vibes&family=Kantumruy+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Moul&family=Noto+Sans+Khmer:wght@300;400;500;600;700;800&family=Noto+Serif+Khmer:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Siemreap&display=swap');
 @import "tailwindcss";
+
+@font-face {
+  font-family: 'Khmer OS Muol Light';
+  src: url('/fonts/KhmerOSmuollight.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --primary-gold: #d4af37;
@@ -8,7 +15,7 @@
   --royal-ruby: #8c1d40;
   --champagne-bg: #fcf9f2;
   --champagne-card: #f9f4ea;
-  --khmer-moul-font: 'Moul', 'Khmer OS Muol', 'Khmer OS Muol Light', serif;
+  --khmer-moul-font: 'Khmer OS Muol Light', 'Moul', 'Moulpali', 'Khmer OS Muol', serif;
   --khmer-handwriting-font: 'Freehand', 'Fasthand', 'Kantumruy Pro', cursive;
   --khmer-font: 'Kantumruy Pro', 'Noto Serif Khmer', 'Khmer OS Siemreap', 'Khmer OS', serif;
   --khmer-sans-font: 'Kantumruy Pro', 'Noto Sans Khmer', 'Battambang', system-ui, sans-serif;
@@ -33,6 +40,7 @@ body {
 /* Khmer Classical Moul Header Font (អក្សរមូលប្រពៃណីខ្មែរ) */
 .font-khmer-moul {
   font-family: var(--khmer-moul-font);
+  font-weight: 400;
   line-height: 1.6;
   letter-spacing: 0 !important;
   text-rendering: optimizeLegibility;
