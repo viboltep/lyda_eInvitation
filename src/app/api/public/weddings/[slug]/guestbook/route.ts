@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export async function GET(
   request: Request,
@@ -34,6 +35,13 @@ export async function POST(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
+    const rateLimited = checkRateLimit(request, {
+      namespace: 'public-guestbook',
+      limit: 10,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (rateLimited) return rateLimited;
+
     const { slug } = await params;
     const wedding = await prisma.wedding.findUnique({
       where: { slug },

@@ -1,12 +1,20 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { generateInvitationToken, hashToken } from '@/lib/tokens';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ token: string }> }
 ) {
   try {
+    const rateLimited = checkRateLimit(request, {
+      namespace: 'public-rsvp',
+      limit: 15,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (rateLimited) return rateLimited;
+
     const { token } = await params;
     const cleanToken = token.trim();
     const body = await request.json();

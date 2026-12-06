@@ -23,6 +23,7 @@ if (mediaBaseUrl) {
 const nextConfig: NextConfig = {
   /* config options here */
   output: "standalone",
+  poweredByHeader: false,
   images: {
     remotePatterns,
   },

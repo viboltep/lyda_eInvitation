@@ -3,8 +3,17 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import prisma from './prisma';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'lyda-wedding-default-super-secret-key-2026';
+const DEV_FALLBACK_JWT_SECRET = 'lyda-wedding-dev-only-secret-key';
 const COOKIE_NAME = 'wedding_admin_session';
+
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable must be set in production');
+  }
+  return DEV_FALLBACK_JWT_SECRET;
+}
 
 export interface SessionUser {
   id: string;
@@ -28,7 +37,7 @@ export function signToken(payload: object, expiresInHours: number = 72): string 
   const exp = now + expiresInHours * 3600;
   const fullPayload = Buffer.from(JSON.stringify({ ...payload, iat: now, exp })).toString('base64url');
   const signature = crypto
-    .createHmac('sha256', JWT_SECRET)
+    .createHmac('sha256', getJwtSecret())
     .update(`${header}.${fullPayload}`)
     .digest('base64url');
   return `${header}.${fullPayload}.${signature}`;
@@ -40,7 +49,7 @@ export function verifyToken(token: string): TokenPayload | null {
     if (parts.length !== 3) return null;
     const [header, payload, signature] = parts;
     const expectedSig = crypto
-      .createHmac('sha256', JWT_SECRET)
+      .createHmac('sha256', getJwtSecret())
       .update(`${header}.${payload}`)
       .digest('base64url');
     const sigBuf = Buffer.from(signature);

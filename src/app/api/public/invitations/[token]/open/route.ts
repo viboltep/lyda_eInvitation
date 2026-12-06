@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { hashToken } from '@/lib/tokens';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 function toIsoDate(value: unknown): string | null {
   if (value === null || value === undefined) return null;
@@ -16,10 +17,17 @@ function toIsoDate(value: unknown): string | null {
 }
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ token: string }> }
 ) {
   try {
+    const rateLimited = checkRateLimit(request, {
+      namespace: 'public-open',
+      limit: 30,
+      windowMs: 5 * 60 * 1000,
+    });
+    if (rateLimited) return rateLimited;
+
     const { token } = await params;
     const cleanToken = token.trim();
     if (!cleanToken) {

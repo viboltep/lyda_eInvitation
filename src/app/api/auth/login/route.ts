@@ -2,9 +2,17 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import prisma from '@/lib/prisma';
 import { signToken, COOKIE_NAME, shouldUseSecureCookie } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rateLimit';
 
 export async function POST(request: Request) {
   try {
+    const rateLimited = checkRateLimit(request, {
+      namespace: 'auth-login',
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (rateLimited) return rateLimited;
+
     const { email, password } = await request.json();
 
     if (!email || !password) {

@@ -1,6 +1,24 @@
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
 
+	# Security headers & remove server fingerprinting
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+		-Via
+		-X-Powered-By
+	}
+
+	# Block common vulnerability scanners before they reach Next.js
+	@scanners {
+		path /.env* /.git* /wp-admin* /wp-login* /wp-content* /wp-includes* /xmlrpc.php /phpmyadmin* /pma* /*.php /*.asp /*.aspx /*.jsp
+	}
+	respond @scanners 404
+
 	# Allow up to 105MB uploads (supports up to 100MB video uploads to R2 + multipart overhead)
 	request_body {
 		max_size 105MB
