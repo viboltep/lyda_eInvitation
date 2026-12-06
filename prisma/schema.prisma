@@ -1,0 +1,303 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String              @id @default(uuid())
+  name         String
+  email        String              @unique
+  passwordHash String
+  role         String              @default("WEDDING_OWNER") // SUPER_ADMIN, WEDDING_OWNER, WEDDING_MANAGER, CHECKIN_STAFF
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  weddings     Wedding[]           @relation("UserWeddings")
+  memberships  WeddingMembership[]
+  auditLogs    AuditLog[]
+}
+
+model Wedding {
+  id                String              @id @default(uuid())
+  ownerId           String
+  slug              String              @unique
+  title             String
+  brideNameKm       String
+  brideNameEn       String
+  groomNameKm       String
+  groomNameEn       String
+  brideParentsKm    String?
+  brideParentsEn    String?
+  groomParentsKm    String?
+  groomParentsEn    String?
+  weddingDate       DateTime
+  timeZone          String              @default("Asia/Phnom_Penh")
+  defaultLocale     String              @default("km")
+  enabledLocales    String              @default("km,en")
+  themeConfig       String              @default("{}") // JSON string of theme settings
+  musicConfig       String              @default("{}") // JSON string of music settings
+  settings          String              @default("{}") // JSON string of custom settings (e.g. ABA KHQR)
+  publicationStatus String              @default("PUBLISHED") // DRAFT, PUBLISHED, ARCHIVED
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  owner             User                @relation("UserWeddings", fields: [ownerId], references: [id], onDelete: Cascade)
+  memberships       WeddingMembership[]
+  households        GuestHousehold[]
+  guestGroups       GuestGroup[]
+  guests            Guest[]
+  invitations       Invitation[]
+  rsvps             RSVP[]
+  events            WeddingEvent[]
+  venues            Venue[]
+  mediaAssets       MediaAsset[]
+  themes            InvitationTheme[]
+  checkIns          CheckIn[]
+  auditLogs         AuditLog[]
+  deliveries        MessageDelivery[]
+  guestbook         WishesGuestbook[]
+  gifts             GiftRecord[]
+}
+
+model WeddingMembership {
+  id        String   @id @default(uuid())
+  weddingId String
+  userId    String
+  role      String   @default("WEDDING_MANAGER") // WEDDING_MANAGER, CHECKIN_STAFF
+  createdAt DateTime @default(now())
+
+  wedding   Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([weddingId, userId])
+}
+
+model GuestHousehold {
+  id            String       @id @default(uuid())
+  weddingId     String
+  householdName String
+  maxAttendees  Int          @default(2)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  wedding       Wedding      @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  guests        Guest[]
+  invitations   Invitation[]
+}
+
+model GuestGroup {
+  id          String   @id @default(uuid())
+  weddingId   String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  wedding     Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  guests      Guest[]
+}
+
+model Guest {
+  id              String          @id @default(uuid())
+  weddingId       String
+  householdId     String?
+  nameKm          String
+  nameEn          String
+  familyName      String?
+  phone           String?
+  email           String?
+  guestGroupId    String?
+  preferredLocale String          @default("km")
+  maxAttendees    Int             @default(2)
+  notes           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  archivedAt      DateTime?
+
+  wedding         Wedding         @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  household       GuestHousehold? @relation(fields: [householdId], references: [id], onDelete: SetNull)
+  guestGroup      GuestGroup?     @relation(fields: [guestGroupId], references: [id], onDelete: SetNull)
+  invitations     Invitation[]
+  checkIns        CheckIn[]
+  gifts           GiftRecord[]
+}
+
+model Invitation {
+  id           String          @id @default(uuid())
+  weddingId    String
+  guestId      String?
+  householdId  String?
+  token        String          @unique
+  tokenHash    String          @unique
+  status       String          @default("ACTIVE") // ACTIVE, REVOKED, EXPIRED
+  issuedAt     DateTime        @default(now())
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  firstOpenedAt DateTime?
+  lastOpenedAt DateTime?
+  openCount    Int             @default(0)
+  createdAt    DateTime        @default(now())
+
+  wedding      Wedding         @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  guest        Guest?          @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  household    GuestHousehold? @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  rsvps        RSVP[]
+  checkIns     CheckIn[]
+  deliveries   MessageDelivery[]
+}
+
+model RSVP {
+  id               String     @id @default(uuid())
+  weddingId        String
+  invitationId     String
+  guestName        String?
+  attendanceStatus String     @default("ATTENDING") // ATTENDING, DECLINED, UNDECIDED
+  attendeeCount    Int        @default(1)
+  mealPreference   String?
+  message          String?
+  submittedAt      DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  wedding          Wedding    @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  invitation       Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@unique([invitationId])
+}
+
+model WeddingEvent {
+  id            String   @id @default(uuid())
+  weddingId     String
+  titleKm       String
+  titleEn       String
+  descriptionKm String?
+  descriptionEn String?
+  startAt       DateTime
+  endAt         DateTime?
+  venueId       String?
+  sortOrder     Int      @default(0)
+
+  wedding       Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  venue         Venue?   @relation(fields: [venueId], references: [id], onDelete: SetNull)
+}
+
+model Venue {
+  id           String         @id @default(uuid())
+  weddingId    String
+  nameKm       String
+  nameEn       String
+  addressKm    String
+  addressEn    String
+  mapUrl       String?
+  latitude     Float?
+  longitude    Float?
+  contactPhone String?
+
+  wedding      Wedding        @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  events       WeddingEvent[]
+}
+
+model MediaAsset {
+  id         String   @id @default(uuid())
+  weddingId  String
+  assetType  String   // PHOTO, VIDEO, AUDIO, BANNER, QR_CODE
+  url        String
+  storageKey String?
+  altTextKm  String?
+  altTextEn  String?
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  wedding    Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+}
+
+model InvitationTheme {
+  id            String   @id @default(uuid())
+  weddingId     String
+  templateKey   String   @default("khmer-gold") // khmer-gold, luxury-champagne, romantic-floral, emerald-khmer, minimal-modern, red-gold
+  configuration String   @default("{}") // JSON string of custom template colors, fonts, ornament styles
+  updatedAt     DateTime @updatedAt
+
+  wedding       Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+
+  @@unique([weddingId, templateKey])
+}
+
+model CheckIn {
+  id            String     @id @default(uuid())
+  weddingId     String
+  invitationId  String
+  guestId       String?
+  attendeeCount Int        @default(1)
+  checkedInAt   DateTime   @default(now())
+  checkedInBy   String     @default("Admin")
+  status        String     @default("CHECKED_IN")
+
+  wedding       Wedding    @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  invitation    Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  guest         Guest?     @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@unique([invitationId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  weddingId  String
+  actorId    String?
+  action     String   // e.g. GUEST_CREATED, GUEST_DELETED, RSVP_SUBMITTED, CHECK_IN, TOKEN_REGENERATED
+  entityType String   // GUEST, INVITATION, RSVP, CHECKIN, WEDDING
+  entityId   String?
+  metadata   String   @default("{}") // JSON
+  createdAt  DateTime @default(now())
+
+  wedding    Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model MessageDelivery {
+  id                String     @id @default(uuid())
+  weddingId         String
+  invitationId      String
+  channel           String     // TELEGRAM, SMS, EMAIL, LINK_COPIED
+  status            String     @default("SENT") // PENDING, SENT, FAILED
+  providerMessageId String?
+  errorMessage      String?
+  sentAt            DateTime   @default(now())
+
+  wedding           Wedding    @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  invitation        Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+}
+
+model WishesGuestbook {
+  id           String   @id @default(uuid())
+  weddingId    String
+  guestName    String
+  message      String
+  relationship String?  // Friend, Family, Colleague
+  createdAt    DateTime @default(now())
+
+  wedding      Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+}
+
+model GiftRecord {
+  id              String   @id @default(uuid())
+  weddingId       String
+  guestId         String?
+  guestName       String
+  side            String   @default("SHARED") // BRIDE, GROOM, SHARED
+  giftType        String   @default("MONEY")  // MONEY, GIFT, BOTH
+  amountUsd       Float    @default(0)
+  amountKhr       Int      @default(0)
+  paymentMethod   String   @default("CASH")   // CASH, ABA, ACLEDA, WING, OTHER
+  giftDescription String?
+  envelopeNumber  String?
+  receivedAt      DateTime @default(now())
+  recordedBy      String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  wedding         Wedding  @relation(fields: [weddingId], references: [id], onDelete: Cascade)
+  guest           Guest?   @relation(fields: [guestId], references: [id], onDelete: SetNull)
+}

@@ -1,0 +1,50 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_MEDIA_BASE_URL: "${NEXT_PUBLIC_MEDIA_BASE_URL:-}"
+    container_name: lyda-wedding-app
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "file:/app/data/dev.db"
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+    volumes:
+      # Persistent SQLite database directory (owned by uid 1001)
+      - ./data/prisma:/app/data
+      # Persistent user-uploaded gallery/audio files (owned by uid 1001)
+      - ./data/uploads:/app/public/uploads
+      # Persistent Next.js image optimization cache
+      - next_cache:/app/.next/cache
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: lyda-wedding-caddy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      # ":80" for Droplet IP over HTTP, or "yourdomain.com" for automatic HTTPS
+      SITE_ADDRESS: "${SITE_ADDRESS:-:80}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/uploads:/srv/uploads:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  next_cache:
+  caddy_data:
+  caddy_config:

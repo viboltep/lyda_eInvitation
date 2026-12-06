@@ -1,0 +1,23 @@
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Allow up to 105MB uploads (supports up to 100MB video uploads to R2 + multipart overhead)
+	request_body {
+		max_size 105MB
+	}
+
+	# Serve runtime-uploaded media directly from the persistent volume
+	handle_path /uploads/* {
+		root * /srv/uploads
+		file_server
+		header Cache-Control "public, max-age=31536000, immutable"
+	}
+
+	# Proxy all other requests to the Next.js standalone server
+	handle {
+		reverse_proxy app:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+}

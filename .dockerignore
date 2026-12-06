@@ -1,0 +1,34 @@
+# Dependencies and build artifacts
+node_modules
+.next
+out
+build
+coverage
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# Git and OS files
+.git
+.gitignore
+.DS_Store
+*.log
+
+# Environment secrets (passed at runtime via docker-compose / .env.production)
+.env
+.env.*
+!.env.example
+
+# Local SQLite database and runtime data (mounted via Docker volumes)
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm
+data
+public/uploads
+
+# Raw source folders not needed by Next.js runtime
+Resouce
+Lyda eInvitation
+tests
+deploy
+logs
