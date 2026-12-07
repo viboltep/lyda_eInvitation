@@ -345,7 +345,13 @@ export default function PublicInvitationView({
       </section>
 
       {/* Countdown Timer */}
-      <CountdownTimer targetDate={wedding.weddingDate} locale={locale} />
+      <CountdownTimer
+        targetDate={wedding.weddingDate}
+        locale={locale}
+        weddingTitle={wedding.title}
+        venueName={isKm ? primaryVenue.nameKm : primaryVenue.nameEn}
+        venueAddress={isKm ? primaryVenue.addressKm : primaryVenue.addressEn}
+      />
 
       {/* Official Royal Khmer Wedding Invitation Card */}
       <RoyalInvitationCard
