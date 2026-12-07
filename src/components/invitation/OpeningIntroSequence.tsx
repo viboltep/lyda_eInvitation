@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import { resolveMediaUrl } from '@/lib/media';
 
 interface OpeningIntroSequenceProps {
@@ -10,13 +9,13 @@ interface OpeningIntroSequenceProps {
   groomNameKm?: string;
   brideNameKm?: string;
   weddingDate: string;
-  heroImage: string;
+  heroImage?: string;
   locale?: string;
-  targetPhotoRef: React.RefObject<HTMLDivElement | null>;
+  targetPhotoRef?: React.RefObject<HTMLDivElement | null>;
   onComplete: () => void;
 }
 
-type IntroPhase = 'text' | 'photo' | 'zoom' | 'settle' | 'done';
+type IntroPhase = 'text' | 'reveal' | 'done';
 
 const KHMER_MONTHS = [
   'មករា',
@@ -51,15 +50,10 @@ export default function OpeningIntroSequence({
   groomNameKm,
   brideNameKm,
   weddingDate,
-  heroImage,
   locale = 'km',
-  targetPhotoRef,
   onComplete,
 }: OpeningIntroSequenceProps) {
   const [phase, setPhase] = useState<IntroPhase>('text');
-  const [photoTransform, setPhotoTransform] = useState<string>('translate3d(0, 0, 0) scale(1)');
-  const [photoVisible, setPhotoVisible] = useState(false);
-  const stagePhotoRef = useRef<HTMLDivElement | null>(null);
   const completedRef = useRef(false);
 
   const isKm = locale === 'km';
@@ -87,11 +81,9 @@ export default function OpeningIntroSequence({
     onComplete();
   };
 
-  // Phase timeline (slow, smooth & graceful):
-  // 0ms -> 4600ms    : Reference botanical calligraphy screen with slow staggered text animation
-  // 4600ms -> 7100ms : Gently fade text out & bloom couple hero photo centered on screen
-  // 7100ms -> 8750ms : Slowly fade ivory backdrop & glide/zoom photo onto the home screen hero avatar
-  // 8750ms -> 9200ms : Cross-fade cleanly into the real hero avatar photo on the home screen
+  // Phase timeline (seamless, borderless handoff directly into EditorialHeroSection):
+  // 0ms -> 4500ms    : Botanical calligraphy screen with staggered Khmer handwriting & date reveal
+  // 4500ms -> 6000ms : Calligraphy lifts & ivory floral veil smoothly dissolves into the full-bleed Hero
   useEffect(() => {
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -107,46 +99,9 @@ export default function OpeningIntroSequence({
       return () => window.clearTimeout(quickTimer);
     }
 
-    const toPhotoTimer = window.setTimeout(() => {
-      setPhase('photo');
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setPhotoVisible(true));
-      });
-    }, 4600);
-
-    const toZoomTimer = window.setTimeout(() => {
-      // Measure target hero photo rect in the home screen underneath
-      const targetEl = targetPhotoRef.current;
-      const stageEl = stagePhotoRef.current;
-
-      if (targetEl && stageEl) {
-        const targetRect = targetEl.getBoundingClientRect();
-        const stageRect = stageEl.getBoundingClientRect();
-
-        if (targetRect.width > 0 && stageRect.width > 0) {
-          const stageCenterX = stageRect.left + stageRect.width / 2;
-          const stageCenterY = stageRect.top + stageRect.height / 2;
-          const targetCenterX = targetRect.left + targetRect.width / 2;
-          const targetCenterY = targetRect.top + targetRect.height / 2;
-
-          const dx = targetCenterX - stageCenterX;
-          const dy = targetCenterY - stageCenterY;
-          const scaleX = targetRect.width / stageRect.width;
-          const scaleY = targetRect.height / stageRect.height;
-          const scale = Math.min(scaleX, scaleY);
-
-          setPhotoTransform(
-            `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`
-          );
-        }
-      }
-
-      setPhase('zoom');
-    }, 7100);
-
-    const toSettleTimer = window.setTimeout(() => {
-      setPhase('settle');
-    }, 8750);
+    const toRevealTimer = window.setTimeout(() => {
+      setPhase('reveal');
+    }, 4500);
 
     const completeTimer = window.setTimeout(() => {
       if (!completedRef.current) {
@@ -154,36 +109,30 @@ export default function OpeningIntroSequence({
         setPhase('done');
         onComplete();
       }
-    }, 9250);
+    }, 6000);
 
     return () => {
-      window.clearTimeout(toPhotoTimer);
-      window.clearTimeout(toZoomTimer);
-      window.clearTimeout(toSettleTimer);
+      window.clearTimeout(toRevealTimer);
       window.clearTimeout(completeTimer);
     };
-  }, [onComplete, targetPhotoRef]);
+  }, [onComplete]);
 
   if (phase === 'done') return null;
 
-  const isTextPhase = phase === 'text';
-  const isZoomOrSettle = phase === 'zoom' || phase === 'settle';
-  const isSettlePhase = phase === 'settle';
+  const isRevealing = phase === 'reveal';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden"
+      className={`fixed inset-0 z-50 flex items-center justify-center overflow-hidden transition-opacity duration-[1450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        isRevealing ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
       aria-label={isKm ? 'ការបើកសំបុត្រអញ្ជើញ' : 'Opening Invitation'}
     >
-      {/* Ivory Cotton-Paper Backdrop (slowly dissolves during zoom to reveal Home Screen) */}
-      <div
-        className={`absolute inset-0 bg-[#f6f0e4] transition-opacity duration-[1400ms] ease-out ${
-          isZoomOrSettle ? 'opacity-0' : 'opacity-100'
-        }`}
-      />
+      {/* Seamless Ivory Cotton-Paper Backdrop */}
+      <div className="absolute inset-0 bg-[#f6f0e4]" />
 
       {/* Skip button */}
-      {!isZoomOrSettle && (
+      {!isRevealing && (
         <button
           type="button"
           onClick={finishImmediately}
@@ -193,10 +142,10 @@ export default function OpeningIntroSequence({
         </button>
       )}
 
-      {/* Botanical Reference Frame Container with real flowers matching Opening Screen */}
+      {/* Botanical Calligraphy Stage */}
       <div
-        className={`relative z-10 w-full max-w-[460px] h-dvh sm:h-[780px] sm:max-h-[94dvh] flex flex-col items-center justify-center overflow-hidden sm:rounded-[28px] sm:shadow-[0_26px_64px_-20px_rgba(62,56,42,0.22)] transition-opacity duration-[1200ms] ease-out ${
-          isZoomOrSettle ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        className={`relative z-10 w-full max-w-[460px] h-dvh sm:h-[780px] sm:max-h-[94dvh] flex flex-col items-center justify-center overflow-hidden sm:rounded-[28px] sm:shadow-[0_26px_64px_-20px_rgba(62,56,42,0.22)] transition-transform duration-[1450ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isRevealing ? 'scale-[1.04]' : 'scale-100'
         }`}
         style={{ backgroundColor: '#f8f4ea' }}
       >
@@ -232,12 +181,10 @@ export default function OpeningIntroSequence({
           }}
         />
 
-        {/* Phase 1: Reference Calligraphy Text & Mini Calendar */}
+        {/* Calligraphy Text & Mini Calendar */}
         <div
-          className={`relative z-20 w-full h-full flex flex-col justify-between px-8 py-14 transition-all duration-[1100ms] ease-out ${
-            isTextPhase
-              ? 'opacity-100 scale-100'
-              : 'opacity-0 scale-95 pointer-events-none'
+          className={`relative z-20 w-full h-full flex flex-col justify-between px-8 py-14 transition-all duration-[950ms] ease-out ${
+            isRevealing ? 'opacity-0 -translate-y-4 scale-95' : 'opacity-100 translate-y-0 scale-100'
           }`}
         >
           <div />
@@ -330,7 +277,7 @@ export default function OpeningIntroSequence({
             </div>
           </div>
 
-          {/* Bottom-Right Minimalist Date Strip matching Reference */}
+          {/* Bottom-Right Minimalist Date Strip */}
           <div className="self-end text-center pr-1 sm:pr-2 pb-2 animate-intro-date select-none">
             <p
               className={
@@ -351,42 +298,6 @@ export default function OpeningIntroSequence({
           </div>
         </div>
       </div>
-
-      {/* Phase 2 & 3: Couple Photo Reveal -> Slow Zoom & Seamless Cross-Fade into Home Screen Hero Avatar */}
-      {(phase === 'photo' || phase === 'zoom' || phase === 'settle') && (
-        <div
-          ref={stagePhotoRef}
-          className="fixed z-30 w-64 sm:w-72 aspect-[3/4] rounded-3xl overflow-hidden gold-border-double shadow-2xl will-change-transform pointer-events-none"
-          style={{
-            transform: isZoomOrSettle
-              ? photoTransform
-              : photoVisible
-                ? 'translate3d(0, 0, 0) scale(1)'
-                : 'translate3d(0, 20px, 0) scale(0.9)',
-            opacity: isSettlePhase ? 0 : photoVisible ? 1 : 0,
-            transition: isSettlePhase
-              ? 'opacity 480ms ease-out'
-              : isZoomOrSettle
-                ? 'transform 1650ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 1650ms ease'
-                : 'transform 1350ms cubic-bezier(0.16, 1, 0.3, 1), opacity 1200ms ease-out',
-            borderRadius: isZoomOrSettle ? '1rem' : '1.5rem',
-          }}
-        >
-          <Image
-            src={heroImage}
-            alt={`${groomName} & ${brideName}`}
-            fill
-            priority
-            className="object-cover"
-          />
-          <div
-            className={`absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent transition-opacity duration-1000 ${
-              isZoomOrSettle ? 'opacity-0' : 'opacity-100'
-            }`}
-          />
-        </div>
-      )}
     </div>
   );
 }
-

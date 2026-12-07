@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import QRCode from 'qrcode';
-import { Copy, Check, Gift, Smartphone, ExternalLink, Download } from 'lucide-react';
-import { resolveMediaUrl } from '@/lib/media';
+import React, { useState } from 'react';
+import Image from 'next/image';
+import { Download, ExternalLink } from 'lucide-react';
 
 interface AbaGiftSectionProps {
   locale?: string;
@@ -21,50 +20,17 @@ export default function AbaGiftSection({
   usdAccount = '019 809 380',
   deeplink = 'https://pay.ababank.com/oRF8/bvwe4bmz',
 }: AbaGiftSectionProps) {
-  const [copiedKhr, setCopiedKhr] = useState(false);
-  const [copiedUsd, setCopiedUsd] = useState(false);
-  const [qrDataUrl, setQrDataUrl] = useState<string>(() => resolveMediaUrl('/images/qr/generated_aba_qr.svg'));
+  const [selectedCurrency, setSelectedCurrency] = useState<'usd' | 'khr'>('usd');
   const [downloading, setDownloading] = useState(false);
 
   const isKm = locale === 'km';
-
-  // Dynamically generate high-resolution vector QR code from deeplink
-  useEffect(() => {
-    if (!deeplink) return;
-
-    QRCode.toDataURL(deeplink, {
-      width: 600,
-      margin: 2,
-      color: {
-        dark: '#004f71', // ABA signature ocean blue
-        light: '#ffffff',
-      },
-      errorCorrectionLevel: 'H', // 30% error correction allows center branding badge
-    })
-      .then((url) => {
-        setQrDataUrl(url);
-      })
-      .catch((err) => {
-        console.error('Error generating QR code:', err);
-      });
-  }, [deeplink]);
-
-  const copyToClipboard = (text: string, type: 'khr' | 'usd') => {
-    navigator.clipboard.writeText(text.replace(/\s+/g, ''));
-    if (type === 'khr') {
-      setCopiedKhr(true);
-      setTimeout(() => setCopiedKhr(false), 2000);
-    } else {
-      setCopiedUsd(true);
-      setTimeout(() => setCopiedUsd(false), 2000);
-    }
-  };
+  const activeAccount = selectedCurrency === 'usd' ? usdAccount : khrAccount;
 
   const handleDownloadQr = () => {
     setDownloading(true);
     const link = document.createElement('a');
-    link.href = qrDataUrl || resolveMediaUrl('/images/qr/generated_aba_qr.png');
-    link.download = `ABA_KHQR_${accountName.replace(/\s+/g, '_')}.png`;
+    link.href = '/qr/aba-khqr.jpeg';
+    link.download = `ABA_KHQR_${accountName.replace(/\s+/g, '_')}.jpeg`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -72,140 +38,150 @@ export default function AbaGiftSection({
   };
 
   return (
-    <section className="py-12 px-4 max-w-xl mx-auto" id="wedding-gift">
-      <div className="bg-white/95 rounded-3xl p-6 sm:p-8 gold-border text-center shadow-lg relative backdrop-blur-sm">
-        <div className="inline-flex items-center justify-center p-3 rounded-full bg-[#d4af37]/15 text-[#b89726] mb-3">
-          <Gift className="w-6 h-6" />
-        </div>
-
-        <span className="block text-xs font-semibold tracking-widest text-[#b89726] uppercase">
+    <section className="py-12 px-4 max-w-4xl mx-auto" id="wedding-gift">
+      {/* Section Header — matching PhotoGallery title style */}
+      <div className="text-center mb-8">
+        <span className="text-xs font-semibold tracking-widest text-[#b89726] uppercase">
           {isKm ? 'ចំណងដៃអាពាហ៍ពិពាហ៍' : 'WEDDING GIFT'}
         </span>
-        <h2 className={`text-2xl sm:text-3xl text-stone-800 mt-1 ${isKm ? 'font-khmer-moul' : 'font-serif-luxury font-bold'}`}>
-          {isKm ? 'ចងដៃតាមរយៈ ABA KHQR' : 'Blessings & Digital Gift'}
+        <h2
+          className={`text-2xl sm:text-3xl text-stone-800 mt-1 ${
+            isKm ? 'font-khmer-moul' : 'font-serif-luxury font-bold'
+          }`}
+        >
+          {isKm ? 'ចំណងដៃ' : 'Blessings & Digital Gift'}
         </h2>
-        <p className="text-xs sm:text-sm text-stone-500 font-khmer mt-2 max-w-md mx-auto leading-relaxed">
+        <div className="w-16 h-0.5 bg-[#d4af37] mx-auto mt-3" />
+        <p className="text-xs sm:text-sm text-stone-500 font-khmer mt-2 max-w-md mx-auto">
           {isKm
-            ? 'ដើម្បីភាពងាយស្រួល លោកអ្នកអាចស្កេន KHQR ដែលបានបង្កើតផ្ទាល់ ឬចុចបើកកម្មវិធី ABA Mobile ផ្ទេរប្រាក់ចំណងដៃ'
-            : 'For your ease and convenience, scan our official generated KHQR or open ABA Mobile app directly.'}
+            ? 'វត្តមានដ៏ឧត្តុង្គឧត្តមរបស់លោកអ្នក គឺជាកាដូដ៏មានតម្លៃបំផុតសម្រាប់យើងខ្ញុំ'
+            : 'Your cherished presence is the greatest gift of all'}
         </p>
+      </div>
 
-        {/* Pure Generated KHQR Payment Card (Zero Photo Dependency) */}
-        <div className="my-6 max-w-[280px] sm:max-w-[300px] mx-auto rounded-3xl bg-white shadow-xl border-2 border-stone-200/90 overflow-hidden text-center transition-all hover:shadow-2xl">
-          {/* Authentic KHQR Top Header Bar */}
-          <div className="bg-[#e51937] py-2.5 px-4 flex items-center justify-between text-white shadow-xs">
-            <span className="font-bold tracking-wider text-base font-sans select-none">KHQR</span>
-            <span className="text-[10px] uppercase tracking-widest font-semibold bg-white/20 px-2 py-0.5 rounded-full font-sans select-none">
-              ABA PAY
-            </span>
-          </div>
-
-          {/* Beneficiary Header */}
-          <div className="pt-3.5 pb-1 px-4">
-            <p className="text-[11px] text-stone-400 font-khmer font-medium">
-              {isKm ? 'ឈ្មោះគណនីទទួល' : 'Beneficiary'}
-            </p>
-            <h3 className="text-base sm:text-lg font-bold text-stone-900 tracking-wide font-sans mt-0.5">
-              {accountName}
-            </h3>
-          </div>
-
-          {/* Generated Vector QR Code Canvas / Image */}
-          <div className="relative p-3 flex items-center justify-center">
-            <div className="relative w-56 h-56 sm:w-60 sm:h-60 bg-white rounded-2xl flex items-center justify-center p-2.5 border border-stone-100 shadow-inner">
-              {qrDataUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={qrDataUrl}
-                  alt={`Generated ABA KHQR Code for ${accountName}`}
-                  className="w-full h-full object-contain"
-                />
-              )}
-              {/* Central Branded ABA Emblem */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white p-1 shadow-md border border-stone-200 flex items-center justify-center pointer-events-none">
-                <div className="w-full h-full rounded-full bg-gradient-to-br from-[#004f71] to-[#00749e] flex items-center justify-center text-white text-[11px] font-bold font-sans tracking-tight">
-                  ABA
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Scannable by all Cambodian banking apps notice */}
-          <div className="pb-3.5 pt-0.5 px-4 text-center">
-            <div className="inline-flex items-center justify-center gap-1.5 text-[11px] text-[#004f71] font-semibold font-khmer bg-[#004f71]/5 px-3 py-1 rounded-full">
-              <span>{isKm ? 'ស្កេនបានជាមួយគ្រប់ធនាគារ (Bakong / KHQR)' : 'Scan with Bakong & All Banking Apps'}</span>
-            </div>
-          </div>
+      {/* Ticket-Style Minimalist KHQR Card (matching reference) */}
+      <div className="max-w-md mx-auto rounded-3xl bg-white/95 border border-stone-200/80 shadow-[0_14px_40px_rgba(77,52,47,0.08)] overflow-hidden">
+        {/* Top Official ABA KHQR Display Area */}
+        <div className="px-6 pt-7 pb-6 sm:px-8 sm:pt-8 sm:pb-7 flex justify-center">
+          <a
+            href={deeplink || '#wedding-gift'}
+            target={deeplink ? '_blank' : undefined}
+            rel={deeplink ? 'noopener noreferrer' : undefined}
+            aria-label={isKm ? 'បើក ABA Mobile ដើម្បីផ្ទេរចំណងដៃ' : 'Open ABA Mobile'}
+            className="block w-full max-w-[256px] sm:max-w-[276px] aspect-square rounded-2xl bg-white p-3 sm:p-4 border border-stone-100 shadow-[0_6px_24px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_28px_rgba(0,0,0,0.09)] transition-shadow relative overflow-hidden"
+          >
+            <Image
+              src="/qr/aba-khqr-square.png"
+              alt={`Official ABA KHQR Code for ${accountName}`}
+              fill
+              sizes="(max-width: 640px) 256px, 276px"
+              className="object-contain p-2.5 sm:p-3"
+              unoptimized
+            />
+          </a>
         </div>
 
-        {/* 1-Tap ABA Mobile Deeplink Button */}
-        {deeplink && (
-          <div className="mb-6 max-w-sm mx-auto space-y-2">
+        {/* Perforated Ticket Divider with Side Notches */}
+        <div className="relative flex items-center" aria-hidden="true">
+          <span className="w-4 h-7 rounded-r-full bg-[#fcf9f2] border-y border-r border-stone-200/80 -ml-px shrink-0" />
+          <div className="flex-1 border-t border-dashed border-stone-200 mx-2" />
+          <span className="w-4 h-7 rounded-l-full bg-[#fcf9f2] border-y border-l border-stone-200/80 -mr-px shrink-0" />
+        </div>
+
+        {/* Bottom Recipient Details & 2 Action Buttons */}
+        <div className="px-6 pt-4 pb-6 sm:px-8 sm:pb-7 text-left">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-khmer text-stone-400">
+                {isKm ? 'អ្នកទទួល' : 'Recipient'}
+              </p>
+              <h3 className="text-base sm:text-lg font-bold text-stone-900 font-sans tracking-tight mt-0.5">
+                {accountName}
+              </h3>
+            </div>
+
+            {/* Compact Currency Switcher (USD / KHR) */}
+            <div
+              className="inline-flex items-center p-0.5 rounded-lg bg-stone-100 border border-stone-200/80 text-[11px] font-semibold"
+              role="group"
+              aria-label="Account currency"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedCurrency('usd')}
+                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                  selectedCurrency === 'usd'
+                    ? 'bg-white text-stone-900 shadow-2xs'
+                    : 'text-stone-500 hover:text-stone-800'
+                }`}
+              >
+                USD
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedCurrency('khr')}
+                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                  selectedCurrency === 'khr'
+                    ? 'bg-white text-stone-900 shadow-2xs'
+                    : 'text-stone-500 hover:text-stone-800'
+                }`}
+              >
+                KHR
+              </button>
+            </div>
+          </div>
+
+          {/* ABA Bank Signature Badge + Account Number */}
+          <div className="mt-2.5 flex items-center gap-3 flex-wrap">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-[#1f2f3f] text-white select-none">
+              <span className="font-sans font-extrabold tracking-wider text-xs leading-none">
+                ABA
+                <span className="text-[#e1251b] font-black">&apos;</span>
+              </span>
+              <span className="w-px h-3.5 bg-white/30" aria-hidden="true" />
+              <span className="text-[7px] leading-[1.15] uppercase tracking-wider text-white/85 font-sans">
+                National Bank
+                <br />
+                of Canada Group
+              </span>
+            </div>
+
+            <div className="text-xs text-stone-500 font-sans">
+              <span className="font-medium text-stone-400">ABA • </span>
+              <span className="font-mono font-semibold text-stone-700">{activeAccount}</span>
+            </div>
+          </div>
+
+          {/* Two Clean Side-by-Side Outlined Action Buttons */}
+          <div className="grid grid-cols-2 gap-3 mt-5">
+            <button
+              type="button"
+              onClick={handleDownloadQr}
+              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-white border border-stone-300/90 hover:border-stone-500 hover:bg-stone-50 text-xs sm:text-sm font-khmer font-medium text-stone-800 transition-all cursor-pointer active:scale-[0.98]"
+            >
+              <Download className="w-4 h-4 text-stone-600 shrink-0" />
+              <span>
+                {downloading
+                  ? isKm
+                    ? 'កំពុងរក្សាទុក...'
+                    : 'Saving...'
+                  : isKm
+                    ? 'រក្សាទុក QR'
+                    : 'Save QR'}
+              </span>
+            </button>
+
             <a
               href={deeplink}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#004f71] via-[#006085] to-[#00749e] hover:from-[#003d57] hover:to-[#005f82] text-white font-khmer font-bold text-sm shadow-md hover:shadow-xl transition-all duration-300 group cursor-pointer border border-[#00bcd4]/30"
+              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-[#1f2f3f] hover:bg-[#162330] border border-[#1f2f3f] text-xs sm:text-sm font-khmer font-medium text-white transition-all cursor-pointer active:scale-[0.98]"
             >
-              <Smartphone className="w-5 h-5 text-[#00bcd4] group-hover:scale-110 transition-transform" />
-              <span>{isKm ? 'ទូទាត់តាមរយៈ ABA Mobile App' : 'Pay with ABA Mobile App'}</span>
-              <ExternalLink className="w-4 h-4 text-white/80 group-hover:translate-x-0.5 transition-transform" />
+              <span>{isKm ? 'បើក ABA App' : 'Open ABA App'}</span>
+              <ExternalLink className="w-3.5 h-3.5 text-white/85 shrink-0" />
             </a>
-
-            <div className="flex items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={handleDownloadQr}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-khmer font-semibold text-stone-600 hover:text-[#004f71] hover:bg-stone-100 transition-colors cursor-pointer"
-                title="Download QR"
-              >
-                <Download className="w-3.5 h-3.5 text-[#d4af37]" />
-                <span>{downloading ? (isKm ? 'កំពុងទាញយក...' : 'Downloading...') : (isKm ? 'ទាញយក QR Code ទុក' : 'Save QR Code')}</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Account Details with 1-Click Copy */}
-        <div className="space-y-3 max-w-sm mx-auto text-left">
-          <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] text-stone-500 font-medium">KHR Account (ប្រាក់រៀល)</p>
-              <p className="text-sm font-bold font-mono text-stone-800">{khrAccount}</p>
-              <p className="text-[10px] text-stone-400">{accountName}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyToClipboard(khrAccount, 'khr')}
-              className="p-2 rounded-lg bg-white border border-stone-200 hover:border-[#d4af37] text-stone-700 transition-colors cursor-pointer"
-              title="Copy KHR Account"
-            >
-              {copiedKhr ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-            </button>
-          </div>
-
-          <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] text-stone-500 font-medium">USD Account (ប្រាក់ដុល្លារ)</p>
-              <p className="text-sm font-bold font-mono text-stone-800">{usdAccount}</p>
-              <p className="text-[10px] text-stone-400">{accountName}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => copyToClipboard(usdAccount, 'usd')}
-              className="p-2 rounded-lg bg-white border border-stone-200 hover:border-[#d4af37] text-stone-700 transition-colors cursor-pointer"
-              title="Copy USD Account"
-            >
-              {copiedUsd ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-            </button>
           </div>
         </div>
-
-        <p className="text-xs text-stone-400 font-khmer mt-5 italic">
-          {isKm
-            ? 'វត្តមានដ៏ឧត្តុង្គឧត្តមរបស់លោកអ្នក គឺជាកាដូដ៏មានតម្លៃបំផុតសម្រាប់យើងខ្ញុំ!'
-            : 'Your cherished presence is the greatest gift of all!'}
-        </p>
       </div>
     </section>
   );

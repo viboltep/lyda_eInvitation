@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { MessageSquareHeart, Send, Heart } from 'lucide-react';
 
 interface WishItem {
@@ -28,8 +28,17 @@ export default function GuestbookSection({
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [atBottom, setAtBottom] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const isKm = locale === 'km';
+
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const isNearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 12;
+    setAtBottom(isNearBottom);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,30 +137,56 @@ export default function GuestbookSection({
         </form>
       </div>
 
-      {/* Wishes List */}
-      <div className="space-y-3.5">
-        {wishes.map((w) => (
+      {/* Scrollable Wishes List (~3 messages visible height) with Soft Bottom Blur Fade */}
+      {wishes.length > 0 && (
+        <div className="relative">
           <div
-            key={w.id}
-            className="p-4 rounded-xl bg-white/80 gold-border shadow-xs hover:shadow-sm transition-all text-left"
+            ref={scrollRef}
+            onScroll={handleScroll}
+            className="no-scrollbar space-y-3.5 max-h-[348px] overflow-y-auto overscroll-contain pb-10 scroll-smooth"
           >
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-sm font-bold font-khmer text-stone-800 flex items-center gap-1.5">
-                <Heart className="w-3.5 h-3.5 fill-[#d4af37] text-[#d4af37]" />
-                {w.guestName}
-              </span>
-              {w.relationship && (
-                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-medium">
-                  {w.relationship}
-                </span>
-              )}
-            </div>
-            <p className="text-xs sm:text-sm font-khmer text-stone-600 leading-relaxed">
-              {w.message}
-            </p>
+            {wishes.map((w) => (
+              <div
+                key={w.id}
+                className="p-4 rounded-xl bg-white/85 gold-border shadow-xs hover:shadow-sm transition-all text-left"
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-sm font-bold font-khmer text-stone-800 flex items-center gap-1.5">
+                    <Heart className="w-3.5 h-3.5 fill-[#d4af37] text-[#d4af37]" />
+                    {w.guestName}
+                  </span>
+                  {w.relationship && (
+                    <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-medium">
+                      {w.relationship}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs sm:text-sm font-khmer text-stone-600 leading-relaxed">
+                  {w.message}
+                </p>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+
+          {/* Feathered Bottom Blur & Champagne Fade Overlay */}
+          {wishes.length > 3 && (
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-x-0 bottom-0 h-24 transition-opacity duration-300 ${
+                atBottom ? 'opacity-0' : 'opacity-100'
+              }`}
+              style={{
+                background:
+                  'linear-gradient(to top, #fcf9f2 12%, rgba(252, 249, 242, 0.84) 52%, rgba(252, 249, 242, 0) 100%)',
+                backdropFilter: 'blur(2.5px)',
+                WebkitBackdropFilter: 'blur(2.5px)',
+                maskImage: 'linear-gradient(to top, black 35%, transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(to top, black 35%, transparent 100%)',
+              }}
+            />
+          )}
+        </div>
+      )}
     </section>
   );
 }

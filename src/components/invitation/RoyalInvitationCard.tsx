@@ -141,9 +141,12 @@ function OvalPortraitFrame({
       />
 
       {/* Aspect-locked 4:5 oval container */}
-      <div className="relative aspect-[4/5] w-full p-[10%]">
-        {/* Clipped Portrait Image */}
-        <div className="relative w-full h-full rounded-full overflow-hidden shadow-[0_8px_24px_rgba(77,52,47,0.18)] ring-2 ring-[#ebe0cf] bg-[#f5ede0]">
+      <div className="relative aspect-[4/5] w-full">
+        {/* True Elliptical Portrait clipped flush to SVG inner ellipse (rx=95/120, ry=125/150) */}
+        <div
+          className="absolute inset-x-[10.4%] inset-y-[8.3%] rounded-[50%] overflow-hidden shadow-[0_8px_24px_rgba(77,52,47,0.18)] bg-[#f5ede0]"
+          style={{ clipPath: 'ellipse(50% 50% at 50% 50%)' }}
+        >
           <Image
             src={src}
             alt={alt}

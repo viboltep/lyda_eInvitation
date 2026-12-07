@@ -191,6 +191,14 @@ button.font-khmer {
   border-radius: 4px;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Native modal dialog scroll containment */
 dialog:modal {
   overscroll-behavior: contain;

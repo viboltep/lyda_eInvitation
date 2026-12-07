@@ -1,15 +1,11 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import Image from 'next/image';
+import { Languages } from 'lucide-react';
 import { resolveMediaUrl } from '@/lib/media';
-import {
-  Heart,
-  Calendar,
-  Languages,
-} from 'lucide-react';
 import OpeningScreen from './OpeningScreen';
 import OpeningIntroSequence from './OpeningIntroSequence';
+import EditorialHeroSection from './EditorialHeroSection';
 import FloatingPetals from './FloatingPetals';
 import MusicPlayer from './MusicPlayer';
 import CountdownTimer from './CountdownTimer';
@@ -17,7 +13,6 @@ import PhotoGallery from './PhotoGallery';
 import RsvpForm from './RsvpForm';
 import AbaGiftSection from './AbaGiftSection';
 import GuestbookSection from './GuestbookSection';
-import ShareSection from './ShareSection';
 import DressCodeSection, { type DressCodeSettings } from './DressCodeSection';
 import RoyalInvitationCard from './RoyalInvitationCard';
 import LoveStoryTimeline from './LoveStoryTimeline';
@@ -208,7 +203,7 @@ export default function PublicInvitationView({
     nameEn: 'Mohamongkol Restaurant',
     addressKm: 'ភូមិថ្មី ឃុំគោកធ្លកក្រោម ស្រុកជីក្រែង ខេត្តសៀមរាប',
     addressEn: 'Thmey Village, Kokthlokkrom Commune, Chikreng District, Siem Reap Province',
-    mapUrl: 'https://maps.google.com/?q=Mohamongkol+Restaurant+Chikreng+Siem+Reap',
+    mapUrl: 'https://maps.app.goo.gl/uUuv5n2gUvo3Xsns9',
     contactPhone: '012 795 924 / 097 7457 567 / 078 23 04 95',
   };
 
@@ -263,86 +258,38 @@ export default function PublicInvitationView({
         autoPlayTrigger={musicTrigger}
       />
 
-      {/* Floating Language Switcher Button (Top-Left) */}
+      {/* Floating Language Switcher Button (Top-Left, matching MusicPlayer pill style) */}
       <button
         type="button"
         onClick={toggleLanguage}
-        className="fixed top-4 left-4 z-40 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full glass-panel gold-border text-xs font-khmer font-semibold text-stone-700 hover:text-[#b89726] shadow-lg transition-all cursor-pointer"
+        className="fixed top-4 left-4 z-40 flex items-center gap-2 px-3.5 py-2 rounded-full cursor-pointer transition-all duration-300 shadow-xl border bg-white/90 text-stone-700 border-stone-200 hover:border-[#d4af37] text-xs font-khmer font-semibold"
+        title={isKm ? 'Switch to English' : 'ប្តូរទៅភាសាខ្មែរ'}
       >
-        <Languages className="w-3.5 h-3.5 text-[#d4af37]" />
+        <Languages className="w-4 h-4 text-[#d4af37]" />
         <span>{t.switchLanguage}</span>
       </button>
 
-      {/* Hero Section */}
-      <section className="pt-16 pb-12 px-4 max-w-2xl mx-auto text-center">
-        {/* Traditional Ornamental Frame */}
-        <div className="p-6 sm:p-10 rounded-3xl bg-white/75 gold-border-double shadow-xl relative overflow-hidden backdrop-blur-md">
-          {/* Top Traditional Motif & VIP Welcome if personalized */}
-          <div className="flex flex-col items-center justify-center mb-4">
-            {guestName && (
-              <div
-                className={`inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 px-4 py-1.5 rounded-2xl bg-[#faf5eb] border border-[#d4af37]/60 text-[#8c1d40] font-khmer mb-3 shadow-xs animate-in fade-in max-w-full text-center ${
-                  guestName.trim().length > 24 ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-sm'
-                }`}
-              >
-                <span>{isKm ? 'សូមស្វាគមន៍វត្តមានដ៏ខ្ពង់ខ្ពស់' : 'Welcome Honored Guest'}</span>
-                <span className="font-bold text-stone-900 font-khmer break-words">{guestName}</span>
-              </div>
-            )}
-            <span className={`text-base sm:text-lg text-[#b89726] font-bold flex items-center justify-center gap-2 ${isKm ? 'font-khmer-moul' : 'font-serif-luxury tracking-wide'}`}>
-              {t.weddingCelebration}
-            </span>
-          </div>
-
-          {/* Couple Main Photo */}
-          <div
-            ref={heroPhotoRef}
-            className="relative w-48 sm:w-56 aspect-[3/4] mx-auto my-6 rounded-2xl overflow-hidden gold-border-double shadow-2xl"
-          >
-            <Image
-              src={heroImage}
-              alt={`${wedding.groomNameEn} & ${wedding.brideNameEn}`}
-              fill
-              priority
-              className="object-cover"
-            />
-          </div>
-
-          {/* Couple Names */}
-          <div className="my-5 space-y-2">
-            <h1 className={`text-3xl sm:text-4xl text-[#8c1d40] leading-normal ${isKm ? 'font-khmer-moul' : 'font-serif-luxury font-bold'}`}>
-              {groomName}
-            </h1>
-            <div className="flex items-center justify-center gap-4 py-1 text-[#d4af37]">
-              <span className="h-0.5 w-12 bg-[#d4af37]"></span>
-              <Heart className="w-6 h-6 fill-[#d4af37]" />
-              <span className="h-0.5 w-12 bg-[#d4af37]"></span>
-            </div>
-            <h1 className={`text-3xl sm:text-4xl text-[#8c1d40] leading-normal ${isKm ? 'font-khmer-moul' : 'font-serif-luxury font-bold'}`}>
-              {brideName}
-            </h1>
-          </div>
-
-          {/* Date & Time with Khmer Lunar Calendar */}
-          <div className="mt-6 text-stone-700 font-khmer leading-relaxed">
-            <div className="flex items-center justify-center gap-2 text-base sm:text-lg font-bold text-[#8c1d40]">
-              <Calendar className="w-5 h-5 text-[#d4af37]" />
-              <span>{dateFormatted}</span>
-            </div>
-            {isKm && (
-              <p className="text-xs sm:text-sm text-amber-900/90 font-medium mt-1">
-                {t.khmerLunarDate}
-              </p>
-            )}
-            <p className="text-sm font-semibold text-stone-800 mt-1">
-              {isKm ? t.weddingTimeOfDay : 'At 5:00 PM'}
-            </p>
-            <p className="text-xs text-stone-500 mt-1.5 max-w-md mx-auto">
-              {isKm ? `${primaryVenue.nameKm} • ${primaryVenue.addressKm}` : `${primaryVenue.nameEn} • ${primaryVenue.addressEn}`}
-            </p>
-          </div>
-        </div>
-      </section>
+      {/* Full-Bleed Editorial Hero Section */}
+      <EditorialHeroSection
+        heroPhotoRef={heroPhotoRef}
+        heroImage={heroImage}
+        groomName={groomName}
+        brideName={brideName}
+        groomNameEn={wedding.groomNameEn}
+        brideNameEn={wedding.brideNameEn}
+        weddingCelebration={t.weddingCelebration}
+        guestName={guestName}
+        dateFormatted={dateFormatted}
+        khmerLunarDate={t.khmerLunarDate}
+        timeOfDay={isKm ? t.weddingTimeOfDay : '5:00 PM'}
+        venueText={
+          isKm
+            ? `${primaryVenue.nameKm} • ${primaryVenue.addressKm}`
+            : `${primaryVenue.nameEn} • ${primaryVenue.addressEn}`
+        }
+        themeBg={themeBg}
+        locale={locale}
+      />
 
       {/* Countdown Timer */}
       <CountdownTimer
@@ -424,15 +371,6 @@ export default function PublicInvitationView({
         usdAccount={wedding.settings?.abaKhqr?.usdAccount || '019 809 380'}
         image={resolveMediaUrl(wedding.settings?.abaKhqr?.image || '/images/qr/generated_aba_qr.svg')}
         deeplink={wedding.settings?.abaKhqr?.deeplink || 'https://pay.ababank.com/oRF8/bvwe4bmz'}
-      />
-
-      {/* Calendar Add & Social Share */}
-      <ShareSection
-        weddingTitle={wedding.title}
-        weddingDate={wedding.weddingDate}
-        venueName={isKm ? primaryVenue.nameKm : primaryVenue.nameEn}
-        venueAddress={isKm ? primaryVenue.addressKm : primaryVenue.addressEn}
-        locale={locale}
       />
 
       {/* Formal Appreciation and Apology Section */}

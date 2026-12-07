@@ -30,17 +30,26 @@ function formatEventTime(dateInput: string | Date, isKm: boolean): string {
     const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
     if (isNaN(d.getTime())) return String(dateInput);
 
-    const hours = d.getHours();
-    const minutes = d.getMinutes().toString().padStart(2, '0');
+    // Format consistently in Cambodia time (Asia/Phnom_Penh, UTC+7)
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Phnom_Penh',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(d);
+
+    const hours = parseInt(parts.find((p) => p.type === 'hour')?.value || '0', 10);
+    const minutes = parts.find((p) => p.type === 'minute')?.value || '00';
 
     if (isKm) {
       let period = 'ព្រឹក';
-      if (hours >= 12 && hours < 16) period = 'រសៀល';
+      if (hours === 12) period = 'ថ្ងៃត្រង់';
+      else if (hours >= 13 && hours < 16) period = 'រសៀល';
       else if (hours >= 16 && hours < 19) period = 'ល្ងាច';
       else if (hours >= 19) period = 'យប់';
 
       const displayHours = (hours % 12 || 12).toString().padStart(2, '0');
-      const timeStr = `${displayHours}:${minutes}`.replace(/\d/g, (d) => khmerDigits[parseInt(d, 10)] ?? d);
+      const timeStr = `${displayHours}:${minutes}`.replace(/\d/g, (digit) => khmerDigits[parseInt(digit, 10)] ?? digit);
       return `ម៉ោង ${timeStr} ${period}`;
     }
 
@@ -59,52 +68,55 @@ function formatEventTime(dateInput: string | Date, isKm: boolean): string {
 function getEventIcon(title: string, index: number): string {
   const t = title.toLowerCase();
 
-  // 1. Monk blessing / Buddha shrine ceremony
-  if (t.includes('សែន') || t.includes('សូត្រមន្ត') || t.includes('ព្រះ') || t.includes('monk') || t.includes('blessing')) {
-    return '/icons/icon5.png'; // Meditating Buddha
-  }
-
-  // 2. Groom procession / Fruit trays / Baysey
-  if (t.includes('ហែ') || t.includes('ជំនូន') || t.includes('ផ្លែឈើ') || t.includes('procession') || t.includes('groom')) {
-    return '/icons/icon3.png'; // Sacred fruit trays / Baysey
-  }
-
-  // 3. Ring exchange / Vows / Knot tying
-  if (t.includes('ចិញ្ចៀន') || t.includes('ring') || t.includes('vow')) {
-    return '/icons/icon4.png'; // Wedding rings & floral bowl
-  }
-
-  // 4. Hair cutting ceremony
-  if (t.includes('កាត់សក់') || t.includes('hair') || t.includes('cleansing')) {
-    return '/icons/icon6.png'; // Scissors & golden comb
-  }
-
-  // 5. Sompeah Phtim / Gathering ceremony
+  // 1. Sompeah Phtim / Knot tying (check before 'សែន' so សែនចងដៃ gets knot-tying icon)
   if (t.includes('ផ្ទឹម') || t.includes('ចងដៃ') || t.includes('knot')) {
     return '/icons/icon7.png'; // Knot tying ceremony
   }
 
-  // 6. Banquet dinner & dance
-  if (t.includes('ពិសា') || t.includes('ភោជនាហារ') || t.includes('អាហារ') || t.includes('banquet') || t.includes('dinner')) {
-    return '/icons/icon8.png'; // Banquet feast plate & cutlery
+  // 2. Monk blessing / Buddha shrine ceremony
+  if (t.includes('សូត្រមន្ត') || t.includes('ព្រះ') || t.includes('monk') || t.includes('blessing')) {
+    return '/icons/icon5.png'; // Meditating Buddha
   }
 
-  // 7. Toast / Party celebration
-  if (t.includes('រាំ') || t.includes('កម្សាន្ត') || t.includes('toast') || t.includes('party')) {
-    return '/icons/icon9.png'; // Toast champagne glasses
+  // 3. Groom procession (Hae Chomnuon)
+  if (t.includes('ហែ') || t.includes('ជំនួន') || t.includes('procession') || t.includes('groom')) {
+    return '/icons/icon2.png'; // Ceremonial procession pavilion
   }
 
-  // 8. Roang Chey pavilion
-  if (t.includes('រោងជ័យ') || t.includes('pavilion') || t.includes('arch')) {
-    return '/icons/icon2.png';
+  // 4. Fruit counting / Baysey offerings
+  if (t.includes('ផ្លែឈើ') || t.includes('fruit') || t.includes('offering')) {
+    return '/icons/icon3.png'; // Sacred fruit trays / Baysey
+  }
+
+  // 5. Ring exchange / Vows
+  if (t.includes('ចិញ្ចៀន') || t.includes('ring') || t.includes('vow')) {
+    return '/icons/icon4.png'; // Wedding rings & floral bowl
+  }
+
+  // 6. Hair cutting ceremony
+  if (t.includes('កាត់សក់') || t.includes('hair') || t.includes('cleansing')) {
+    return '/icons/icon6.png'; // Scissors & golden comb
+  }
+
+  // 7. Luncheon / Banquet / Toast celebration
+  if (t.includes('ថ្ងៃត្រង់') || t.includes('luncheon') || t.includes('រាំ') || t.includes('កម្សាន្ត') || t.includes('toast') || t.includes('party')) {
+    return '/icons/icon9.png'; // Celebratory banquet / toast
+  }
+
+  // 8. Breakfast / Dining
+  if (t.includes('ពិសា') || t.includes('ភោជនាហារ') || t.includes('អាហារ') || t.includes('breakfast') || t.includes('banquet') || t.includes('dinner')) {
+    return '/icons/icon8.png'; // Dining plate & cutlery
   }
 
   // Fallback cycle through curated icons
   const fallbacks = [
-    '/icons/icon5.png',
+    '/icons/icon2.png',
     '/icons/icon3.png',
-    '/icons/icon6.png',
     '/icons/icon8.png',
+    '/icons/icon6.png',
+    '/icons/icon5.png',
+    '/icons/icon7.png',
+    '/icons/icon9.png',
   ];
   return fallbacks[index % fallbacks.length];
 }
@@ -122,23 +134,43 @@ export default function CeremonyEventsSection({
       ? events
       : [
           {
-            titleKm: 'ពិធីសូត្រមន្តចំរើនព្រះបរិត្ត',
-            titleEn: 'Monk Blessing Ceremony',
-            startAt: '2026-12-26T07:30:00+07:00',
+            titleKm: 'ពិធីហែជំនួន',
+            titleEn: 'Groom Procession (Hae Chomnuon)',
+            startAt: '2026-12-26T06:30:00+07:00',
           },
           {
-            titleKm: 'ពិធីហែកូនកំលោះ និងសំពះផ្ទឹម',
-            titleEn: 'Groom Procession & Ring Exchange',
-            startAt: '2026-12-26T08:45:00+07:00',
+            titleKm: 'ពិធីរាប់ផ្លែឈើ',
+            titleEn: 'Fruit Offering & Presentation Ceremony',
+            startAt: '2026-12-26T07:00:00+07:00',
+          },
+          {
+            titleKm: 'ពិសាអាហារពេលព្រឹក',
+            titleEn: 'Morning Breakfast Refreshments',
+            startAt: '2026-12-26T07:30:00+07:00',
           },
           {
             titleKm: 'ពិធីកាត់សក់បង្កក់សិរី',
             titleEn: 'Hair Cutting Cleansing Ceremony',
-            startAt: '2026-12-26T10:15:00+07:00',
+            startAt: '2026-12-26T08:30:00+07:00',
           },
           {
-            titleKm: 'ពិធីពិសាភោជនាហារ និងរាំកម្សាន្ត',
-            titleEn: 'Wedding Reception & Banquet Dinner',
+            titleKm: 'ពិធីសូត្រមន្តចម្រើនព្រះបរិត្ត',
+            titleEn: 'Monk Blessing Ceremony',
+            startAt: '2026-12-26T10:00:00+07:00',
+          },
+          {
+            titleKm: 'ពិធីសំពះផ្ទឹម និងសែនចងដៃ',
+            titleEn: 'Knot-Tying & Blessing Ceremony',
+            startAt: '2026-12-26T11:00:00+07:00',
+          },
+          {
+            titleKm: 'ពិធីពិសាភោជនាហារថ្ងៃត្រង់',
+            titleEn: 'Wedding Luncheon Banquet',
+            startAt: '2026-12-26T12:30:00+07:00',
+          },
+          {
+            titleKm: 'ពិធីពិសាភោជនាហារ និងរាំលេងកម្សាន្ត',
+            titleEn: 'Wedding Reception & Evening Banquet',
             startAt: '2026-12-26T17:00:00+07:00',
           },
         ];
