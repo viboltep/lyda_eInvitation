@@ -97,24 +97,24 @@ export default function RsvpForm({
   };
 
   return (
-    <section id="rsvp-section" className="py-12 px-4 max-w-xl mx-auto">
-      <div className="bg-white/95 rounded-3xl p-6 sm:p-8 gold-border shadow-xl relative overflow-hidden">
-        {/* Ornate Gold Border Accent */}
-        <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-[#b8860b] via-[#ffd700] to-[#b8860b]"></div>
+    <section id="rsvp-section" className="py-12 px-4 max-w-2xl mx-auto">
+      {/* Section Header — matching GuestbookSection (Blessing message) style */}
+      <div className="text-center mb-8">
+        <span className="text-xs font-semibold tracking-widest text-[#b89726] uppercase">
+          {isKm ? 'ការឆ្លើយតប' : 'RSVP'}
+        </span>
+        <h2 className={`text-2xl sm:text-3xl text-stone-800 mt-1 ${isKm ? 'font-khmer-moul' : 'font-serif-luxury font-bold'}`}>
+          {isKm ? 'ការបញ្ជាក់ការចូលរួម' : 'Confirm Attendance'}
+        </h2>
+        <div className="w-16 h-0.5 bg-[#d4af37] mx-auto mt-3"></div>
+        <p className="text-xs sm:text-sm text-stone-500 font-khmer mt-2 max-w-md mx-auto">
+          {isKm
+            ? 'សូមជួយបញ្ជាក់វត្តមានរបស់លោកអ្នក ដើម្បីងាយស្រួលដល់ក្រុមគ្រួសារក្នុងការរៀបចំកន្លែងទទួលបដិសណ្ឋារកិច្ច'
+            : 'Please kindly respond to help our family prepare and reserve seating for you.'}
+        </p>
+      </div>
 
-        <div className="text-center mb-6">
-          <span className="text-xs uppercase font-semibold tracking-widest text-[#b89726]">
-            {isKm ? 'ការឆ្លើយតប' : 'RSVP'}
-          </span>
-          <h2 className={`text-2xl sm:text-3xl text-stone-800 mt-1 ${isKm ? 'font-khmer-moul' : 'font-serif-luxury font-bold'}`}>
-            {isKm ? 'ការបញ្ជាក់ការចូលរួម' : 'Confirm Attendance'}
-          </h2>
-          <p className="text-xs sm:text-sm text-stone-500 font-khmer mt-2 max-w-md mx-auto">
-            {isKm
-              ? 'សូមជួយបញ្ជាក់វត្តមានរបស់លោកអ្នក ដើម្បីងាយស្រួលដល់ក្រុមគ្រួសារក្នុងការរៀបចំកន្លែងទទួលបដិសណ្ឋារកិច្ច'
-              : 'Please kindly respond to help our family prepare and reserve seating for you.'}
-          </p>
-        </div>
+      <div className="bg-white/90 rounded-2xl p-5 sm:p-6 gold-border shadow-md relative overflow-hidden">
 
         {submitted && (
           <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-3 animate-in fade-in">

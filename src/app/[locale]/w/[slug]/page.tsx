@@ -1,5 +1,7 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
+import { formatKhmerDate } from '@/lib/i18n';
 import PublicInvitationView from '@/components/invitation/PublicInvitationView';
 
 export const dynamic = 'force-dynamic';
@@ -9,6 +11,70 @@ interface PageProps {
     locale: string;
     slug: string;
   }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const isKm = locale !== 'en';
+  const wedding = await prisma.wedding.findUnique({
+    where: { slug },
+    include: { venues: true },
+  });
+
+  if (!wedding || wedding.publicationStatus !== 'PUBLISHED') {
+    return {};
+  }
+
+  const venue = wedding.venues[0];
+  const dateObj = new Date(wedding.weddingDate);
+  const dateKm = formatKhmerDate(dateObj);
+  const dateEn = dateObj.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  const title = isKm
+    ? `សិរីមង្គលអាពាហ៍ពិពាហ៍ — ${wedding.groomNameKm} & ${wedding.brideNameKm}`
+    : `Wedding Invitation — ${wedding.groomNameEn} & ${wedding.brideNameEn}`;
+
+  const venueLabel = isKm
+    ? venue?.nameKm || 'ភោជនីយដ្ឋាន មហាមង្គល'
+    : venue?.nameEn || 'Mohamongkol Restaurant';
+
+  const description = isKm
+    ? `សូមគោរពអញ្ជើញចូលរួមជាអធិបតី និងជាភ្ញៀវកិត្តិយសក្នុងពិធីរៀបអាពាហ៍ពិពាហ៍ • ${dateKm} នៅ${venueLabel}។`
+    : `You are cordially invited to celebrate the wedding ceremony of ${wedding.groomNameEn} & ${wedding.brideNameEn} on ${dateEn} at ${venueLabel}.`;
+
+  const pagePath = `/${locale || 'km'}/w/${slug}`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      type: 'website',
+      url: pagePath,
+      title,
+      description,
+      locale: isKm ? 'km_KH' : 'en_US',
+      images: [
+        {
+          url: '/og-cover.jpg',
+          width: 1200,
+          height: 630,
+          type: 'image/jpeg',
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/og-cover.jpg'],
+    },
+  };
 }
 
 export default async function PublicWeddingPage({ params }: PageProps) {

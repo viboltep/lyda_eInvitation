@@ -130,7 +130,6 @@ export default function EditorialHeroSection({
   groomNameEn,
   brideNameEn,
   weddingCelebration,
-  guestName,
   dateFormatted,
   khmerLunarDate,
   timeOfDay,
@@ -205,7 +204,7 @@ export default function EditorialHeroSection({
             aria-hidden="true"
           />
 
-          {/* Top Centered Ceremonial Title & Optional VIP Guest Pill */}
+          {/* Top Centered Ceremonial Title */}
           <div className="relative z-10 pt-16 sm:pt-20 px-4 text-center flex flex-col items-center">
             <h1
               className={`text-white leading-normal drop-shadow-[0_2px_12px_rgba(32,20,14,0.55)] ${
@@ -215,19 +214,6 @@ export default function EditorialHeroSection({
             >
               {weddingCelebration}
             </h1>
-
-            {guestName && (
-              <div
-                className={`mt-2.5 inline-flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 px-4 py-1.5 rounded-full bg-[#fcf9f2]/85 backdrop-blur-md border border-[#d4b998]/60 text-[#4D342F] font-khmer shadow-sm max-w-[92%] text-center ${
-                  guestName.trim().length > 24 ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-sm'
-                }`}
-              >
-                <span className="text-[#8B6F57]">
-                  {isKm ? 'សូមស្វាគមន៍' : 'Welcome'}
-                </span>
-                <span className="font-bold text-[#4D342F] break-words">{guestName}</span>
-              </div>
-            )}
           </div>
         </div>
 
@@ -276,7 +262,7 @@ export default function EditorialHeroSection({
               }`}
               style={{ fontSize: isKm ? 'clamp(1.1rem, 3.8vw, 1.45rem)' : 'clamp(1.7rem, 4.8vw, 2.2rem)' }}
             >
-              {isKm ? 'សូមគោរពអញ្ជើញ' : 'Save the Date'}
+              {isKm ? 'សូមគោរពអញ្ជើញ' : 'Cordially Invite'}
             </p>
 
             <p className="text-xs sm:text-sm font-khmer font-semibold text-[#4D342F] pt-0.5">

@@ -1,6 +1,8 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
 import { hashToken } from '@/lib/tokens';
+import { formatKhmerDate } from '@/lib/i18n';
 import PublicInvitationView from '@/components/invitation/PublicInvitationView';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +12,86 @@ interface PageProps {
     locale: string;
     token: string;
   }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { locale, token } = await params;
+  const isKm = locale !== 'en';
+  const cleanToken = token.trim();
+  const tokenHash = hashToken(cleanToken);
+
+  const invitation = await prisma.invitation.findFirst({
+    where: {
+      OR: [{ token: cleanToken }, { tokenHash }],
+      status: 'ACTIVE',
+    },
+    include: {
+      guest: true,
+      household: true,
+      wedding: {
+        include: { venues: true },
+      },
+    },
+  });
+
+  if (!invitation || invitation.wedding.publicationStatus !== 'PUBLISHED') {
+    return {};
+  }
+
+  const wedding = invitation.wedding;
+  const venue = wedding.venues[0];
+  const guestNameKm = invitation.guest?.nameKm || invitation.household?.householdName || 'ភ្ញៀវកិត្តិយស';
+  const guestNameEn = invitation.guest?.nameEn || invitation.household?.householdName || 'Honored Guest';
+
+  const dateObj = new Date(wedding.weddingDate);
+  const dateKm = formatKhmerDate(dateObj);
+  const dateEn = dateObj.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  const venueLabel = isKm
+    ? venue?.nameKm || 'ភោជនីយដ្ឋាន មហាមង្គល'
+    : venue?.nameEn || 'Mohamongkol Restaurant';
+
+  const title = isKm
+    ? `សូមគោរពអញ្ជើញ ${guestNameKm} — សិរីមង្គលអាពាហ៍ពិពាហ៍ ${wedding.groomNameKm} & ${wedding.brideNameKm}`
+    : `Cordially Inviting ${guestNameEn} — ${wedding.groomNameEn} & ${wedding.brideNameEn}`;
+
+  const description = isKm
+    ? `សូមគោរពអញ្ជើញ ${guestNameKm} ចូលរួមជាអធិបតី និងជាភ្ញៀវកិត្តិយសក្នុងពិធីរៀបអាពាហ៍ពិពាហ៍ • ${dateKm} នៅ${venueLabel}។`
+    : `Dear ${guestNameEn}, you are warmly invited to celebrate the wedding ceremony of ${wedding.groomNameEn} & ${wedding.brideNameEn} on ${dateEn} at ${venueLabel}.`;
+
+  const pagePath = `/${locale || 'km'}/i/${cleanToken}`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      type: 'website',
+      url: pagePath,
+      title,
+      description,
+      locale: isKm ? 'km_KH' : 'en_US',
+      images: [
+        {
+          url: '/og-cover.jpg',
+          width: 1200,
+          height: 630,
+          type: 'image/jpeg',
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: ['/og-cover.jpg'],
+    },
+  };
 }
 
 export default async function PersonalizedInvitationPage({ params }: PageProps) {

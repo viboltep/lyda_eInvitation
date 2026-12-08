@@ -1,11 +1,40 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://daradouang-lyda.vbtechsolution.dev';
+
 export const metadata: Metadata = {
-  title: 'សិរីសួស្តីអាពាហ៍ពិពាហ៍ | Khmer Wedding E-Invitation Platform',
-  description: 'A luxurious, culturally authentic Cambodian Khmer wedding digital invitation and guest management platform for Dara & Lyda.',
+  metadataBase: new URL(APP_URL),
+  title: 'សិរីមង្គលអាពាហ៍ពិពាហ៍ — ភួងបុប្ផា តារ៉ាឌួង & សំ លីដា',
+  description:
+    'សូមគោរពអញ្ជើញចូលរួមជាអធិបតី និងជាភ្ញៀវកិត្តិយសក្នុងពិធីរៀបអាពាហ៍ពិពាហ៍ ភួងបុប្ផា តារ៉ាឌួង និង សំ លីដា • ថ្ងៃសៅរ៍ ទី២៦ ខែធ្នូ ឆ្នាំ២០២៦ នៅភោជនីយដ្ឋាន មហាមង្គល ខេត្តសៀមរាប។',
   icons: {
     icon: '/favicon.ico',
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'សិរីមង្គលអាពាហ៍ពិពាហ៍ — តារ៉ាឌួង & លីដា',
+    title: 'សិរីមង្គលអាពាហ៍ពិពាហ៍ — ភួងបុប្ផា តារ៉ាឌួង & សំ លីដា',
+    description:
+      'សូមគោរពអញ្ជើញចូលរួមជាអធិបតី និងជាភ្ញៀវកិត្តិយសក្នុងពិធីរៀបអាពាហ៍ពិពាហ៍ • ថ្ងៃសៅរ៍ ទី២៦ ខែធ្នូ ឆ្នាំ២០២៦ នៅភោជនីយដ្ឋាន មហាមង្គល ខេត្តសៀមរាប។',
+    url: APP_URL,
+    locale: 'km_KH',
+    images: [
+      {
+        url: '/og-cover.jpg',
+        width: 1200,
+        height: 630,
+        type: 'image/jpeg',
+        alt: 'សិរីមង្គលអាពាហ៍ពិពាហ៍ — Dara Duong & Sam Lyda',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'សិរីមង្គលអាពាហ៍ពិពាហ៍ — ភួងបុប្ផា តារ៉ាឌួង & សំ លីដា',
+    description:
+      'សូមគោរពអញ្ជើញចូលរួមជាអធិបតី និងជាភ្ញៀវកិត្តិយសក្នុងពិធីរៀបអាពាហ៍ពិពាហ៍ • ថ្ងៃសៅរ៍ ទី២៦ ខែធ្នូ ឆ្នាំ២០២៦ នៅភោជនីយដ្ឋាន មហាមង្គល ខេត្តសៀមរាប។',
+    images: ['/og-cover.jpg'],
   },
 };
 

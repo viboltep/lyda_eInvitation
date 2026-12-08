@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { MailOpen, Languages } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { resolveMediaUrl } from '@/lib/media';
@@ -486,129 +486,6 @@ function GuestNameBanner({
   );
 }
 
-/**
- * Synthesizes a gentle, luxury envelope-opening soundscape using the Web Audio API:
- * - Soft paper flap unfold & wax-seal release (0.0s)
- * - Dreamy champagne harp/chime sparkle arpeggio (0.18s)
- * - Delicate linen card-glide rustle & warm bell bloom as the card rises (1.15s)
- * Zero external assets so it plays instantaneously even on slow mobile networks.
- */
-function playCardOpenSoundEffect() {
-  if (typeof window === 'undefined') return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = new AudioCtx();
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    const now = ctx.currentTime;
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.42, now);
-    masterGain.connect(ctx.destination);
-
-    // Helper: create soft filtered paper-rustle noise burst
-    const schedulePaperRustle = (startOffset: number, duration: number, peakGain: number, startFreq: number, endFreq: number) => {
-      const sampleCount = Math.floor(ctx.sampleRate * duration);
-      const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < sampleCount; i++) {
-        const white = Math.random() * 2 - 1;
-        // Softly smoothed pink-ish noise for natural paper texture
-        lastOut = (lastOut + 0.08 * white) / 1.08;
-        data[i] = lastOut * 3.2;
-      }
-
-      const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.Q.setValueAtTime(1.1, now + startOffset);
-      filter.frequency.setValueAtTime(startFreq, now + startOffset);
-      filter.frequency.exponentialRampToValueAtTime(endFreq, now + startOffset + duration);
-
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0.0001, now + startOffset);
-      env.gain.exponentialRampToValueAtTime(peakGain, now + startOffset + duration * 0.28);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
-
-      noise.connect(filter);
-      filter.connect(env);
-      env.connect(masterGain);
-
-      noise.start(now + startOffset);
-      noise.stop(now + startOffset + duration + 0.02);
-    };
-
-    // Helper: warm harp/celesta note with soft harmonic shimmer
-    const scheduleChimeNote = (freq: number, startOffset: number, duration: number, volume: number) => {
-      const t0 = now + startOffset;
-
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t0);
-
-      const overtone = ctx.createOscillator();
-      overtone.type = 'triangle';
-      overtone.frequency.setValueAtTime(freq * 2, t0);
-
-      const noteGain = ctx.createGain();
-      noteGain.gain.setValueAtTime(0.0001, t0);
-      noteGain.gain.exponentialRampToValueAtTime(volume, t0 + 0.025);
-      noteGain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-
-      const overtoneGain = ctx.createGain();
-      overtoneGain.gain.setValueAtTime(0.0001, t0);
-      overtoneGain.gain.exponentialRampToValueAtTime(volume * 0.18, t0 + 0.02);
-      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration * 0.55);
-
-      osc.connect(noteGain);
-      overtone.connect(overtoneGain);
-      noteGain.connect(masterGain);
-      overtoneGain.connect(masterGain);
-
-      osc.start(t0);
-      overtone.start(t0);
-      osc.stop(t0 + duration + 0.05);
-      overtone.stop(t0 + duration + 0.05);
-    };
-
-    // 1. Wax seal gentle release + envelope flap paper unfold (0.0s)
-    schedulePaperRustle(0.02, 0.52, 0.32, 900, 2200);
-
-    // 2. Romantic ascending Cmaj9 harp shimmer as confetti blooms (0.14s -> 1.1s)
-    const arpeggio = [
-      { f: 523.25, t: 0.14, d: 1.15, v: 0.16 }, // C5
-      { f: 659.25, t: 0.26, d: 1.2, v: 0.15 },  // E5
-      { f: 783.99, t: 0.38, d: 1.25, v: 0.15 }, // G5
-      { f: 987.77, t: 0.52, d: 1.35, v: 0.13 }, // B5
-      { f: 1174.66, t: 0.66, d: 1.5, v: 0.12 }, // D6
-    ];
-    for (const n of arpeggio) {
-      scheduleChimeNote(n.f, n.t, n.d, n.v);
-    }
-
-    // 3. Soft linen card sliding out of the envelope + warm bell bloom (1.15s)
-    schedulePaperRustle(1.15, 0.65, 0.24, 750, 1650);
-    scheduleChimeNote(783.99, 1.25, 1.6, 0.11);  // G5
-    scheduleChimeNote(1174.66, 1.38, 1.7, 0.1);  // D6
-    scheduleChimeNote(1567.98, 1.52, 1.8, 0.08); // G6
-
-    // Cleanly close AudioContext before background music handoff
-    window.setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 3600);
-  } catch {
-    // Gracefully ignore if Web Audio is unavailable or blocked
-  }
-}
-
 export default function OpeningScreen({
   onOpen,
   brideName,
@@ -620,12 +497,30 @@ export default function OpeningScreen({
 }: OpeningScreenProps) {
   const idPrefix = useId().replace(/:/g, '');
   const [openStage, setOpenStage] = useState<'idle' | 'flap' | 'card' | 'expand'>('idle');
+  const sfxAudioRef = useRef<HTMLAudioElement | null>(null);
   const isOpening = openStage !== 'idle';
 
   const handleOpenClick = () => {
     if (isOpening) return;
     setOpenStage('flap');
-    playCardOpenSoundEffect();
+
+    // Play preloaded HTML5 <audio> synchronously inside the tap gesture
+    // Works reliably on iPhone (even with Silent Switch on), Android, & in-app browsers
+    const sfx = sfxAudioRef.current;
+    if (sfx) {
+      try {
+        sfx.currentTime = 0;
+        sfx.volume = 0.85;
+        const playPromise = sfx.play();
+        if (playPromise) {
+          playPromise.catch(() => {
+            // Safe fallback if browser blocks audio
+          });
+        }
+      } catch {
+        // Safe fallback
+      }
+    }
 
     // Subtle botanical champagne-gold confetti burst as wax seal opens
     try {
@@ -670,6 +565,14 @@ export default function OpeningScreen({
         cardExpanding ? 'bg-[#f6f0e4]' : 'bg-[#f3ece0]'
       }`}
     >
+      {/* Preloaded HTML5 Audio for Mobile/iOS-Reliable Card Opening Sound Effect */}
+      <audio
+        ref={sfxAudioRef}
+        src="/audio/card-open.mp3"
+        preload="auto"
+        playsInline
+        aria-hidden="true"
+      />
       {/* Botanical Cotton-Paper Portrait Landing Stage */}
       <div
         className="relative w-full max-w-[460px] min-h-dvh sm:min-h-[760px] sm:max-h-[94dvh] flex flex-col items-center justify-center px-7 sm:px-9 pt-14 pb-24 sm:py-20 sm:rounded-[28px] sm:shadow-[0_26px_64px_-20px_rgba(62,56,42,0.28)] overflow-hidden"
