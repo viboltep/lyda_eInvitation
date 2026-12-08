@@ -22,9 +22,15 @@ export default function QRCodeModal({
   wedding,
   onClose,
 }: QRCodeModalProps) {
-  const [cardDataUrl, setCardDataUrl] = useState<string>('');
-  const [rendering, setRendering] = useState(true);
+  const renderKey = `${guestName}|${guestNameEn || ''}|${url}`;
+  const [renderedCard, setRenderedCard] = useState<{ key: string; dataUrl: string }>({
+    key: '',
+    dataUrl: '',
+  });
   const [copied, setCopied] = useState(false);
+
+  const rendering = renderedCard.key !== renderKey;
+  const cardDataUrl = renderedCard.key === renderKey ? renderedCard.dataUrl : '';
 
   const trimmedKm = guestName.trim();
   const trimmedEn = guestNameEn?.trim() || '';
@@ -34,7 +40,6 @@ export default function QRCodeModal({
 
   useEffect(() => {
     let active = true;
-    setRendering(true);
 
     renderInvitationCardDataUrl({
       guestNameKm: guestName,
@@ -44,20 +49,20 @@ export default function QRCodeModal({
     })
       .then((dataUrl) => {
         if (active) {
-          setCardDataUrl(dataUrl);
+          setRenderedCard({ key: renderKey, dataUrl });
         }
       })
-      .catch(console.error)
-      .finally(() => {
+      .catch((err) => {
+        console.error(err);
         if (active) {
-          setRendering(false);
+          setRenderedCard({ key: renderKey, dataUrl: '' });
         }
       });
 
     return () => {
       active = false;
     };
-  }, [guestName, guestNameEn, url, wedding]);
+  }, [guestName, guestNameEn, url, wedding, renderKey]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(url);
