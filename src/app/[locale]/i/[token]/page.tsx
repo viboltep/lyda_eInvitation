@@ -40,8 +40,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const wedding = invitation.wedding;
   const venue = wedding.venues[0];
-  const guestNameKm = invitation.guest?.nameKm || invitation.household?.householdName || 'ភ្ញៀវកិត្តិយស';
-  const guestNameEn = invitation.guest?.nameEn || invitation.household?.householdName || 'Honored Guest';
+  const guestNameKm =
+    invitation.guest?.nameKm || invitation.guest?.nameEn || invitation.household?.householdName || 'ភ្ញៀវកិត្តិយស';
+  const guestNameEn =
+    invitation.guest?.nameEn || invitation.guest?.nameKm || invitation.household?.householdName || 'Honored Guest';
 
   const dateObj = new Date(wedding.weddingDate);
   const dateKm = formatKhmerDate(dateObj);
@@ -142,8 +144,8 @@ export default async function PersonalizedInvitationPage({ params }: PageProps) 
   const wedding = invitation.wedding;
   const existingRsvp = invitation.rsvps[0] || null;
 
-  const guestNameKm = guest?.nameKm || household?.householdName || 'ភ្ញៀវកិត្តិយស';
-  const guestNameEn = guest?.nameEn || household?.householdName || 'Honored Guest';
+  const guestNameKm = guest?.nameKm || guest?.nameEn || household?.householdName || 'ភ្ញៀវកិត្តិយស';
+  const guestNameEn = guest?.nameEn || guest?.nameKm || household?.householdName || 'Honored Guest';
   const maxAttendees = guest?.maxAttendees || household?.maxAttendees || 2;
 
   const serializedWedding = {

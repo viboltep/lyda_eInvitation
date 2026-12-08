@@ -26,7 +26,7 @@ export interface InvitationCardOptions {
 }
 
 const CARD_WIDTH = 1080;
-const CARD_HEIGHT = 1520;
+const CARD_HEIGHT = 1400;
 
 const KHMER_DAYS = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
 const KHMER_MONTHS = [
@@ -48,7 +48,6 @@ function getPhnomPenhParts(dateInput?: string | Date | null) {
   const d = dateInput ? new Date(dateInput) : new Date('2026-12-27T17:00:00+07:00');
   const validDate = isNaN(d.getTime()) ? new Date('2026-12-27T17:00:00+07:00') : d;
 
-  // Shift to UTC+7 (Asia/Phnom_Penh) reliably using UTC getters
   const ppMs = validDate.getTime() + 7 * 60 * 60 * 1000;
   const pp = new Date(ppMs);
 
@@ -60,24 +59,15 @@ function getPhnomPenhParts(dateInput?: string | Date | null) {
   const minute = pp.getUTCMinutes();
 
   const dateKm = `ថ្ងៃ${KHMER_DAYS[weekdayIdx]} ទី${toKhmerDigits(day)} ខែ${KHMER_MONTHS[monthIdx]} ឆ្នាំ${toKhmerDigits(year)}`;
-  const dateEn = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Phnom_Penh',
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(validDate);
 
   const hour12 = hour24 % 12 || 12;
   const minutePad = String(minute).padStart(2, '0');
   const periodKm =
     hour24 < 12 ? 'ព្រឹក' : hour24 < 17 ? 'រសៀល' : hour24 < 21 ? 'ល្ងាច' : 'យប់';
-  const periodEn = hour24 < 12 ? 'AM' : 'PM';
 
-  const timeKm = `វេលាម៉ោង ${toKhmerDigits(hour12)}:${toKhmerDigits(minutePad)} ${periodKm}`;
-  const timeEn = `${hour12}:${minutePad} ${periodEn}`;
+  const timeKm = `ម៉ោង ${toKhmerDigits(hour12)}:${toKhmerDigits(minutePad)} ${periodKm}`;
 
-  return { dateKm, dateEn, timeKm, timeEn };
+  return { dateKm, timeKm };
 }
 
 function drawRoundedRect(
@@ -98,203 +88,16 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-function wrapText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  maxLines: number
-): string[] {
-  const trimmed = text.trim();
-  if (!trimmed) return [];
-
-  const words = trimmed.split(/\s+/);
-  const lines: string[] = [];
-  let currentLine = '';
-
-  const pushWord = (word: string) => {
-    const candidate = currentLine ? `${currentLine} ${word}` : word;
-    if (ctx.measureText(candidate).width <= maxWidth) {
-      currentLine = candidate;
-      return;
-    }
-
-    if (currentLine) {
-      lines.push(currentLine);
-      currentLine = word;
-    } else {
-      // Break long unbroken Khmer/English strings by grapheme/char
-      let chunk = '';
-      for (const ch of Array.from(word)) {
-        if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
-          lines.push(chunk);
-          chunk = ch;
-        } else {
-          chunk += ch;
-        }
-      }
-      currentLine = chunk;
-    }
-  };
-
-  for (const w of words) {
-    pushWord(w);
-    if (lines.length >= maxLines) break;
-  }
-
-  if (currentLine && lines.length < maxLines) {
-    lines.push(currentLine);
-  }
-
-  if (lines.length === maxLines) {
-    let last = lines[maxLines - 1];
-    while (ctx.measureText(last).width > maxWidth && last.length > 3) {
-      last = `${last.slice(0, -2)}…`;
-    }
-    lines[maxLines - 1] = last;
-  }
-
-  return lines;
-}
-
-function drawCornerOrnament(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  flipX: number,
-  flipY: number
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(flipX, flipY);
-
-  // Outer gold bracket
-  ctx.strokeStyle = '#c59b27';
-  ctx.lineWidth = 3.5;
-  ctx.beginPath();
-  ctx.moveTo(0, 72);
-  ctx.lineTo(0, 0);
-  ctx.lineTo(72, 0);
-  ctx.stroke();
-
-  // Inner scalloped filigree curve
-  ctx.strokeStyle = 'rgba(212, 175, 55, 0.85)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(12, 56);
-  ctx.quadraticCurveTo(12, 12, 56, 12);
-  ctx.stroke();
-
-  // Corner diamond flourish
-  ctx.fillStyle = '#d4af37';
-  ctx.beginPath();
-  ctx.moveTo(22, 12);
-  ctx.lineTo(30, 22);
-  ctx.lineTo(22, 32);
-  ctx.lineTo(14, 22);
-  ctx.closePath();
-  ctx.fill();
-
-  // Accent dot
-  ctx.fillStyle = '#8c1d40';
-  ctx.beginPath();
-  ctx.arc(22, 22, 3.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.restore();
-}
-
-function drawGoldDivider(ctx: CanvasRenderingContext2D, centerX: number, y: number, halfWidth: number) {
-  const grad = ctx.createLinearGradient(centerX - halfWidth, y, centerX + halfWidth, y);
-  grad.addColorStop(0, 'rgba(212, 175, 55, 0)');
-  grad.addColorStop(0.25, 'rgba(212, 175, 55, 0.75)');
-  grad.addColorStop(0.5, '#b89726');
-  grad.addColorStop(0.75, 'rgba(212, 175, 55, 0.75)');
-  grad.addColorStop(1, 'rgba(212, 175, 55, 0)');
-
-  ctx.strokeStyle = grad;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(centerX - halfWidth, y);
-  ctx.lineTo(centerX - 18, y);
-  ctx.moveTo(centerX + 18, y);
-  ctx.lineTo(centerX + halfWidth, y);
-  ctx.stroke();
-
-  // Center diamond
-  ctx.fillStyle = '#d4af37';
-  ctx.beginPath();
-  ctx.moveTo(centerX, y - 8);
-  ctx.lineTo(centerX + 8, y);
-  ctx.lineTo(centerX, y + 8);
-  ctx.lineTo(centerX - 8, y);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawCalendarIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
-  ctx.save();
-  ctx.strokeStyle = '#8c1d40';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  drawRoundedRect(ctx, cx - 13, cy - 11, 26, 24, 5);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(cx - 13, cy - 3);
-  ctx.lineTo(cx + 13, cy - 3);
-  ctx.moveTo(cx - 6, cy - 15);
-  ctx.lineTo(cx - 6, cy - 9);
-  ctx.moveTo(cx + 6, cy - 15);
-  ctx.lineTo(cx + 6, cy - 9);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawClockIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
-  ctx.save();
-  ctx.strokeStyle = '#8c1d40';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.arc(cx, cy, 13, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - 7);
-  ctx.lineTo(cx, cy);
-  ctx.lineTo(cx + 5, cy + 4);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawLocationIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
-  ctx.save();
-  ctx.strokeStyle = '#8c1d40';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.arc(cx, cy - 3, 10, Math.PI, 0, false);
-  ctx.quadraticCurveTo(cx + 10, cy + 7, cx, cy + 14);
-  ctx.quadraticCurveTo(cx - 10, cy + 7, cx - 10, cy - 3);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(cx, cy - 3, 3.5, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-}
-
 async function ensureFontsLoaded() {
   if (typeof document === 'undefined' || !('fonts' in document)) return;
   try {
     await Promise.allSettled([
-      document.fonts.load('400 36px "Khmer OS Muol Light"'),
-      document.fonts.load('400 36px "Moul"'),
-      document.fonts.load('700 32px "Kantumruy Pro"'),
-      document.fonts.load('500 24px "Kantumruy Pro"'),
-      document.fonts.load('600 28px "Playfair Display"'),
-      document.fonts.load('500 22px "Plus Jakarta Sans"'),
+      document.fonts.load('400 44px "Khmer OS Muol Light"'),
+      document.fonts.load('400 44px "Moul"'),
+      document.fonts.load('700 56px "Kantumruy Pro"'),
+      document.fonts.load('500 28px "Kantumruy Pro"'),
+      document.fonts.load('700 56px "Playfair Display"'),
+      document.fonts.load('600 28px "Plus Jakarta Sans"'),
     ]);
     await document.fonts.ready;
   } catch {
@@ -320,280 +123,222 @@ export async function renderInvitationCardDataUrl(
 
   const groomKm = wedding?.groomNameKm?.trim() || 'ផួងបុប្ផា តារ៉ាឌួង';
   const brideKm = wedding?.brideNameKm?.trim() || 'សំ លីដា';
-  const groomEn = wedding?.groomNameEn?.trim() || 'Phoungbopha Daradouang';
-  const brideEn = wedding?.brideNameEn?.trim() || 'Sam Lyda';
 
   const venueName =
     wedding?.venue?.nameKm?.trim() ||
     wedding?.venue?.nameEn?.trim() ||
     'ភោជនីយដ្ឋាន មហាមង្គល';
-  const venueAddress =
-    wedding?.venue?.addressKm?.trim() ||
-    wedding?.venue?.addressEn?.trim() ||
-    'ភូមិថ្មី ឃុំគោកធ្លកក្រោម ស្រុកជីក្រែង ខេត្តសៀមរាប';
 
-  const { dateKm, dateEn, timeKm, timeEn } = getPhnomPenhParts(wedding?.weddingDate);
+  const { dateKm, timeKm } = getPhnomPenhParts(wedding?.weddingDate);
 
-  // 1. Background — Warm Royal Champagne Parchment
-  const bgGrad = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
-  bgGrad.addColorStop(0, '#fdfaf3');
-  bgGrad.addColorStop(0.5, '#fcf7ea');
-  bgGrad.addColorStop(1, '#f8efdc');
-  ctx.fillStyle = bgGrad;
+  // 1. Warm Champagne Backdrop
+  const backdropColor = '#fcf9f2';
+  ctx.fillStyle = backdropColor;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
-  // Soft warm radial glow behind header
-  const glow = ctx.createRadialGradient(centerX, 280, 40, centerX, 280, 520);
-  glow.addColorStop(0, 'rgba(212, 175, 55, 0.14)');
-  glow.addColorStop(1, 'rgba(212, 175, 55, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  // 2. Simple Ticket-Style White Card (matching AbaGiftSection reference)
+  const cardX = 48;
+  const cardY = 48;
+  const cardW = CARD_WIDTH - cardX * 2;
+  const cardH = CARD_HEIGHT - cardY * 2;
+  const cardR = 44;
 
-  // 2. Outer & Inner Royal Gold Borders
-  ctx.strokeStyle = '#d4af37';
-  ctx.lineWidth = 4;
-  drawRoundedRect(ctx, 32, 32, CARD_WIDTH - 64, CARD_HEIGHT - 64, 28);
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
-  ctx.lineWidth = 1.8;
-  drawRoundedRect(ctx, 48, 48, CARD_WIDTH - 96, CARD_HEIGHT - 96, 20);
-  ctx.stroke();
-
-  // Four ornate Khmer-inspired corner flourishes
-  drawCornerOrnament(ctx, 64, 64, 1, 1);
-  drawCornerOrnament(ctx, CARD_WIDTH - 64, 64, -1, 1);
-  drawCornerOrnament(ctx, 64, CARD_HEIGHT - 64, 1, -1);
-  drawCornerOrnament(ctx, CARD_WIDTH - 64, CARD_HEIGHT - 64, -1, -1);
-
-  // 3. Header Section
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  // Royal Khmer Heading
-  ctx.fillStyle = '#8c1d40';
-  ctx.font = '400 38px "Khmer OS Muol Light", "Moul", "Kantumruy Pro", serif';
-  ctx.fillText('សិរីមង្គលអាពាហ៍ពិពាហ៍', centerX, 138);
-
-  // English subtitle
-  ctx.fillStyle = '#b89726';
-  ctx.font = '600 19px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('W E D D I N G   I N V I T A T I O N', centerX, 188);
-
-  // Couple Names (Khmer)
-  ctx.fillStyle = '#2b241c';
-  ctx.font = '700 42px "Kantumruy Pro", "Noto Serif Khmer", serif';
-  const coupleLineKm = `${groomKm}   ♥   ${brideKm}`;
-  // Shrink font slightly if couple names are long
-  if (ctx.measureText(coupleLineKm).width > 880) {
-    ctx.font = '700 34px "Kantumruy Pro", "Noto Serif Khmer", serif';
-  }
-  ctx.fillText(coupleLineKm, centerX, 256);
-
-  // Couple Names (English)
-  ctx.fillStyle = '#786a58';
-  ctx.font = 'italic 600 24px "Playfair Display", Georgia, serif';
-  ctx.fillText(`${groomEn}  &  ${brideEn}`, centerX, 304);
-
-  drawGoldDivider(ctx, centerX, 348, 280);
-
-  // 4. Guest Name Plaque
-  ctx.fillStyle = '#8c1d40';
-  ctx.font = '600 22px "Kantumruy Pro", sans-serif';
-  ctx.fillText('សូមគោរពអញ្ជើញភ្ញៀវកិត្តិយស', centerX, 396);
-
-  const plaqueX = 110;
-  const plaqueY = 424;
-  const plaqueW = CARD_WIDTH - 220;
-  const hasDistinctEn =
-    Boolean(options.guestNameEn?.trim()) &&
-    options.guestNameEn!.trim().toLowerCase() !== options.guestNameKm.trim().toLowerCase();
-  const plaqueH = hasDistinctEn ? 132 : 104;
-
-  // Plaque background
-  const plaqueGrad = ctx.createLinearGradient(plaqueX, plaqueY, plaqueX + plaqueW, plaqueY + plaqueH);
-  plaqueGrad.addColorStop(0, '#8c1d40');
-  plaqueGrad.addColorStop(0.5, '#9d2248');
-  plaqueGrad.addColorStop(1, '#7a1736');
-  ctx.fillStyle = plaqueGrad;
-  drawRoundedRect(ctx, plaqueX, plaqueY, plaqueW, plaqueH, 22);
-  ctx.fill();
-
-  // Inner gold trim on plaque
-  ctx.strokeStyle = 'rgba(243, 229, 171, 0.75)';
-  ctx.lineWidth = 2;
-  drawRoundedRect(ctx, plaqueX + 8, plaqueY + 8, plaqueW - 16, plaqueH - 16, 16);
-  ctx.stroke();
-
-  // Guest Name Khmer (auto-scales down smoothly for long names)
-  ctx.fillStyle = '#ffffff';
-  let guestFontSize = 38;
-  ctx.font = `700 ${guestFontSize}px "Kantumruy Pro", "Noto Serif Khmer", serif`;
-  while (ctx.measureText(options.guestNameKm).width > plaqueW - 70 && guestFontSize > 18) {
-    guestFontSize -= 2;
-    ctx.font = `700 ${guestFontSize}px "Kantumruy Pro", "Noto Serif Khmer", serif`;
-  }
-  ctx.fillText(
-    options.guestNameKm,
-    centerX,
-    hasDistinctEn ? plaqueY + 50 : plaqueY + plaqueH / 2 + 2
-  );
-
-  if (hasDistinctEn && options.guestNameEn) {
-    ctx.fillStyle = '#f3e5ab';
-    let enFontSize = 22;
-    ctx.font = `500 ${enFontSize}px "Plus Jakarta Sans", sans-serif`;
-    while (ctx.measureText(options.guestNameEn.trim()).width > plaqueW - 70 && enFontSize > 14) {
-      enFontSize -= 1;
-      ctx.font = `500 ${enFontSize}px "Plus Jakarta Sans", sans-serif`;
-    }
-    ctx.fillText(options.guestNameEn.trim(), centerX, plaqueY + 98);
-  }
-
-  // 5. Wedding Details Panel (Date, Time, Location)
-  const panelX = 96;
-  const panelY = plaqueY + plaqueH + 30;
-  const panelW = CARD_WIDTH - 192;
-  const panelH = 352;
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 24);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
-  ctx.lineWidth = 2;
-  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 24);
-  ctx.stroke();
-
-  const iconColX = panelX + 54;
-  const textColX = panelX + 102;
-  const textMaxW = panelW - 134;
-
-  // Row 1: Date
-  const row1Y = panelY + 62;
-  ctx.fillStyle = 'rgba(140, 29, 64, 0.08)';
-  ctx.beginPath();
-  ctx.arc(iconColX, row1Y, 26, 0, Math.PI * 2);
-  ctx.fill();
-  drawCalendarIcon(ctx, iconColX, row1Y);
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#b89726';
-  ctx.font = '600 18px "Kantumruy Pro", sans-serif';
-  ctx.fillText('កាលបរិច្ឆេទ (DATE)', textColX, row1Y - 22);
-
-  ctx.fillStyle = '#2b241c';
-  ctx.font = '700 25px "Kantumruy Pro", sans-serif';
-  ctx.fillText(dateKm, textColX, row1Y + 8);
-
-  ctx.fillStyle = '#786a58';
-  ctx.font = '500 19px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(dateEn, textColX, row1Y + 36);
-
-  // Subtle horizontal separator
-  ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(panelX + 36, panelY + 116);
-  ctx.lineTo(panelX + panelW - 36, panelY + 116);
-  ctx.stroke();
-
-  // Row 2: Time
-  const row2Y = panelY + 168;
-  ctx.fillStyle = 'rgba(140, 29, 64, 0.08)';
-  ctx.beginPath();
-  ctx.arc(iconColX, row2Y, 26, 0, Math.PI * 2);
-  ctx.fill();
-  drawClockIcon(ctx, iconColX, row2Y);
-
-  ctx.fillStyle = '#b89726';
-  ctx.font = '600 18px "Kantumruy Pro", sans-serif';
-  ctx.fillText('វេលាម៉ោង (TIME)', textColX, row2Y - 20);
-
-  ctx.fillStyle = '#2b241c';
-  ctx.font = '700 25px "Kantumruy Pro", sans-serif';
-  ctx.fillText(`${timeKm}  (${timeEn})`, textColX, row2Y + 14);
-
-  // Subtle horizontal separator
-  ctx.strokeStyle = 'rgba(212, 175, 55, 0.28)';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(panelX + 36, panelY + 214);
-  ctx.lineTo(panelX + panelW - 36, panelY + 214);
-  ctx.stroke();
-
-  // Row 3: Location
-  const row3Y = panelY + 266;
-  ctx.fillStyle = 'rgba(140, 29, 64, 0.08)';
-  ctx.beginPath();
-  ctx.arc(iconColX, row3Y, 26, 0, Math.PI * 2);
-  ctx.fill();
-  drawLocationIcon(ctx, iconColX, row3Y);
-
-  ctx.fillStyle = '#b89726';
-  ctx.font = '600 18px "Kantumruy Pro", sans-serif';
-  ctx.fillText('ទីតាំងប្រារព្ធពិធី (LOCATION)', textColX, row3Y - 26);
-
-  ctx.fillStyle = '#2b241c';
-  ctx.font = '700 24px "Kantumruy Pro", sans-serif';
-  const venueTitleLines = wrapText(ctx, venueName, textMaxW, 1);
-  ctx.fillText(venueTitleLines[0] || venueName, textColX, row3Y + 4);
-
-  ctx.fillStyle = '#6b5f52';
-  ctx.font = '400 19px "Kantumruy Pro", sans-serif';
-  const addressLines = wrapText(ctx, venueAddress, textMaxW, 2);
-  addressLines.forEach((line, idx) => {
-    ctx.fillText(line, textColX, row3Y + 34 + idx * 26);
-  });
-
-  // 6. Invitation QR Code Section
-  const qrSectionTop = panelY + panelH + 30;
-  const qrSize = 300;
-  const qrFramePad = 24;
-  const qrBoxSize = qrSize + qrFramePad * 2;
-  const qrBoxX = centerX - qrBoxSize / 2;
-  const qrBoxY = qrSectionTop;
-
-  // Soft shadow behind QR card
   ctx.save();
-  ctx.shadowColor = 'rgba(140, 29, 64, 0.14)';
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 8;
+  ctx.shadowColor = 'rgba(77, 52, 47, 0.10)';
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 14;
   ctx.fillStyle = '#ffffff';
-  drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 26);
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, cardR);
   ctx.fill();
   ctx.restore();
 
-  // Gold border on QR card
-  ctx.strokeStyle = '#d4af37';
-  ctx.lineWidth = 3;
-  drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 26);
+  ctx.strokeStyle = 'rgba(214, 211, 209, 0.85)';
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, cardR);
   ctx.stroke();
 
-  // Render crisp QR code onto offscreen canvas
+  // 3. Top Area — Bold Heading + Big Centered QR Code
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.fillStyle = '#292524';
+  ctx.font = '400 44px "Khmer OS Muol Light", "Moul", "Kantumruy Pro", serif';
+  ctx.fillText('សិរីមង្គលអាពាហ៍ពិពាហ៍', centerX, cardY + 76);
+
+  ctx.fillStyle = '#d4af37';
+  drawRoundedRect(ctx, centerX - 52, cardY + 122, 104, 5, 2.5);
+  ctx.fill();
+
+  const qrSize = 460;
+  const qrPad = 28;
+  const qrBoxSize = qrSize + qrPad * 2;
+  const qrBoxX = centerX - qrBoxSize / 2;
+  const qrBoxY = cardY + 158;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.06)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = '#ffffff';
+  drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 32);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = '#e7e5e4';
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 32);
+  ctx.stroke();
+
   const qrCanvas = document.createElement('canvas');
   await QRCode.toCanvas(qrCanvas, options.invitationUrl, {
     width: qrSize,
     margin: 1,
     errorCorrectionLevel: 'M',
     color: {
-      dark: '#2b241c',
+      dark: '#1c1917',
       light: '#ffffff',
     },
   });
+  ctx.drawImage(qrCanvas, qrBoxX + qrPad, qrBoxY + qrPad, qrSize, qrSize);
 
-  ctx.drawImage(qrCanvas, qrBoxX + qrFramePad, qrBoxY + qrFramePad, qrSize, qrSize);
+  ctx.fillStyle = '#78716c';
+  ctx.font = '600 25px "Kantumruy Pro", sans-serif';
+  ctx.fillText('ស្កេន QR Code ដើម្បីបើកសំបុត្រអញ្ជើញ', centerX, qrBoxY + qrBoxSize + 44);
 
-  // Footer Scan Prompt
-  ctx.textAlign = 'center';
-  const footerStartY = qrBoxY + qrBoxSize + 38;
+  // 4. Perforated Ticket Divider with Side Notches
+  const dividerY = qrBoxY + qrBoxSize + 96;
+  const notchR = 28;
+
+  ctx.save();
+  ctx.strokeStyle = '#d6d3d1';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([14, 12]);
+  ctx.beginPath();
+  ctx.moveTo(cardX + notchR + 18, dividerY);
+  ctx.lineTo(cardX + cardW - notchR - 18, dividerY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Left semi-circle notch
+  ctx.save();
+  ctx.fillStyle = backdropColor;
+  ctx.beginPath();
+  ctx.arc(cardX, dividerY, notchR, -Math.PI / 2, Math.PI / 2, false);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(214, 211, 209, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cardX, dividerY, notchR, -Math.PI / 2, Math.PI / 2, false);
+  ctx.stroke();
+  ctx.restore();
+
+  // Right semi-circle notch
+  ctx.save();
+  ctx.fillStyle = backdropColor;
+  ctx.beginPath();
+  ctx.arc(cardX + cardW, dividerY, notchR, Math.PI / 2, (Math.PI * 3) / 2, false);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(214, 211, 209, 0.85)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cardX + cardW, dividerY, notchR, Math.PI / 2, (Math.PI * 3) / 2, false);
+  ctx.stroke();
+  ctx.restore();
+
+  // 5. Bottom Ticket Stub — Clean, Simple & Large Fonts
+  const stubPadX = 68;
+  const stubX = cardX + stubPadX;
+  const stubW = cardW - stubPadX * 2;
+  const hasDistinctEn =
+    Boolean(options.guestNameEn?.trim()) &&
+    options.guestNameEn!.trim().toLowerCase() !== options.guestNameKm.trim().toLowerCase();
+
+  ctx.textAlign = 'left';
+
+  // Honored Guest Label
+  const guestLabelY = dividerY + 62;
+  ctx.fillStyle = '#a8a29e';
+  ctx.font = '500 26px "Kantumruy Pro", sans-serif';
+  ctx.fillText('ភ្ញៀវកិត្តិយស', stubX, guestLabelY);
+
+  // Primary Guest Name (Large, script-aware)
+  const primaryName = options.guestNameKm.trim();
+  const primaryHasKhmer = /[\u1780-\u17FF]/.test(primaryName);
+  const primaryFontFamily = primaryHasKhmer
+    ? '"Kantumruy Pro", "Noto Serif Khmer", serif'
+    : '"Playfair Display", Georgia, serif';
+
+  ctx.fillStyle = '#1c1917';
+  let guestFontSize = primaryHasKhmer ? 54 : 58;
+  ctx.font = `700 ${guestFontSize}px ${primaryFontFamily}`;
+  while (ctx.measureText(primaryName).width > stubW && guestFontSize > 26) {
+    guestFontSize -= 2;
+    ctx.font = `700 ${guestFontSize}px ${primaryFontFamily}`;
+  }
+  const primaryNameY = guestLabelY + 60;
+  ctx.fillText(primaryName, stubX, primaryNameY);
+
+  let nextY = primaryNameY + 66;
+
+  // Optional Secondary Guest Name (only if distinct)
+  if (hasDistinctEn && options.guestNameEn) {
+    const secondaryName = options.guestNameEn.trim();
+    const secondaryHasKhmer = /[\u1780-\u17FF]/.test(secondaryName);
+    const secondaryFontFamily = secondaryHasKhmer
+      ? '"Kantumruy Pro", "Noto Serif Khmer", sans-serif'
+      : '"Plus Jakarta Sans", sans-serif';
+
+    ctx.fillStyle = '#78716c';
+    let enFontSize = 30;
+    ctx.font = `500 ${enFontSize}px ${secondaryFontFamily}`;
+    while (ctx.measureText(secondaryName).width > stubW && enFontSize > 18) {
+      enFontSize -= 1;
+      ctx.font = `500 ${enFontSize}px ${secondaryFontFamily}`;
+    }
+    ctx.fillText(secondaryName, stubX, primaryNameY + 56);
+    nextY = primaryNameY + 108;
+  }
+
+  // Couple Signature Badge (large & clean)
+  const badgeH = 66;
+  const badgeText = `${groomKm}  ♥  ${brideKm}`;
+  let badgeFontSize = 28;
+  ctx.font = `700 ${badgeFontSize}px "Kantumruy Pro", sans-serif`;
+  while (ctx.measureText(badgeText).width > stubW - 52 && badgeFontSize > 18) {
+    badgeFontSize -= 1;
+    ctx.font = `700 ${badgeFontSize}px "Kantumruy Pro", sans-serif`;
+  }
+  const badgeW = Math.min(stubW, ctx.measureText(badgeText).width + 52);
+
   ctx.fillStyle = '#8c1d40';
-  ctx.font = '700 23px "Kantumruy Pro", sans-serif';
-  ctx.fillText('ស្កេន QR Code ដើម្បីបើកសំបុត្រអញ្ជើញ និងបញ្ជាក់ការចូលរួម', centerX, footerStartY);
+  drawRoundedRect(ctx, stubX, nextY, badgeW, badgeH, 14);
+  ctx.fill();
 
-  ctx.fillStyle = '#786a58';
-  ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Scan to open your digital wedding invitation & RSVP', centerX, footerStartY + 34);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(badgeText, stubX + 26, nextY + badgeH / 2 + 1);
+
+  // Simple, Large Date + Venue lines
+  const dateLine = `${dateKm}  •  ${timeKm}`;
+  let dateFontSize = 27;
+  ctx.fillStyle = '#1c1917';
+  ctx.font = `700 ${dateFontSize}px "Kantumruy Pro", sans-serif`;
+  while (ctx.measureText(dateLine).width > stubW && dateFontSize > 18) {
+    dateFontSize -= 1;
+    ctx.font = `700 ${dateFontSize}px "Kantumruy Pro", sans-serif`;
+  }
+  const dateY = nextY + badgeH + 54;
+  ctx.fillText(dateLine, stubX, dateY);
+
+  let venueFontSize = 25;
+  ctx.fillStyle = '#57534e';
+  ctx.font = `500 ${venueFontSize}px "Kantumruy Pro", sans-serif`;
+  while (ctx.measureText(venueName).width > stubW && venueFontSize > 18) {
+    venueFontSize -= 1;
+    ctx.font = `500 ${venueFontSize}px "Kantumruy Pro", sans-serif`;
+  }
+  ctx.fillText(venueName, stubX, dateY + 48);
 
   return canvas.toDataURL('image/png', 1.0);
 }

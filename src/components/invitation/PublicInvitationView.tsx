@@ -168,8 +168,8 @@ export default function PublicInvitationView({
 
   const guestName = isPersonalized
     ? isKm
-      ? invitation?.guestNameKm
-      : invitation?.guestNameEn
+      ? invitation?.guestNameKm || invitation?.guestNameEn
+      : invitation?.guestNameEn || invitation?.guestNameKm
     : undefined;
 
   const openRecordedRef = useRef(false);

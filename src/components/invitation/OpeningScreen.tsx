@@ -364,11 +364,9 @@ function FiligreeSide({
 function GuestNameBanner({
   idPrefix,
   guestName,
-  isKm,
 }: {
   idPrefix: string;
   guestName: string;
-  isKm: boolean;
 }) {
   const goldGradId = `${idPrefix}-banner-gold`;
   const glitterId = `${idPrefix}-banner-glitter`;
@@ -456,8 +454,10 @@ function GuestNameBanner({
       <div className="absolute inset-0 flex items-center justify-center px-10 sm:px-12">
         <p
           className={(() => {
-            const len = guestName.trim().length;
-            if (isKm) {
+            const trimmed = guestName.trim();
+            const len = trimmed.length;
+            const hasKhmer = /[\u1780-\u17FF]/.test(trimmed);
+            if (hasKhmer) {
               const sizeClass =
                 len > 32
                   ? 'text-[11px] sm:text-xs leading-tight'
@@ -850,7 +850,6 @@ export default function OpeningScreen({
               <GuestNameBanner
                 idPrefix={idPrefix}
                 guestName={guestName || (isKm ? 'ភ្ញៀវកិត្តិយស' : 'Our Cherished Guest')}
-                isKm={isKm}
               />
             </div>
 

@@ -91,6 +91,7 @@ export default function AdminGuestsPage() {
   const [formMaxAttendees, setFormMaxAttendees] = useState(2);
   const [formNotes, setFormNotes] = useState('');
   const [formSaving, setFormSaving] = useState(false);
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     async function init() {
@@ -159,43 +160,54 @@ export default function AdminGuestsPage() {
   const openQrModal = (guest: GuestRow) => {
     const origin = window.location.origin;
     const url = `${origin}/km/i/${guest.token}`;
-    setQrModalData({ nameKm: guest.nameKm, nameEn: guest.nameEn, url });
+    setQrModalData({ nameKm: guest.nameKm || guest.nameEn, nameEn: guest.nameEn || guest.nameKm, url });
   };
 
   const handleSaveGuest = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedKm = formNameKm.trim();
+    const trimmedEn = formNameEn.trim();
+
+    if (!trimmedKm && !trimmedEn) {
+      setFormError('សូមបញ្ចូលឈ្មោះភ្ញៀវជាភាសាខ្មែរ ឬ ភាសាអង់គ្លេសយ៉ាងតិចមួយ (Please enter at least a Khmer or English name)');
+      return;
+    }
+
+    setFormError('');
     setFormSaving(true);
     try {
-      if (editingGuest) {
-        // PATCH
-        await fetch(`/api/weddings/${weddingId}/guests/${editingGuest.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nameKm: formNameKm,
-            nameEn: formNameEn,
-            phone: formPhone,
-            email: formEmail,
-            guestGroupId: formGroupId,
-            maxAttendees: formMaxAttendees,
-            notes: formNotes,
-          }),
-        });
-      } else {
-        // POST
-        await fetch(`/api/weddings/${weddingId}/guests`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nameKm: formNameKm,
-            nameEn: formNameEn,
-            phone: formPhone,
-            email: formEmail,
-            guestGroupId: formGroupId,
-            maxAttendees: formMaxAttendees,
-            notes: formNotes,
-          }),
-        });
+      const res = editingGuest
+        ? await fetch(`/api/weddings/${weddingId}/guests/${editingGuest.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              nameKm: trimmedKm,
+              nameEn: trimmedEn,
+              phone: formPhone,
+              email: formEmail,
+              guestGroupId: formGroupId,
+              maxAttendees: formMaxAttendees,
+              notes: formNotes,
+            }),
+          })
+        : await fetch(`/api/weddings/${weddingId}/guests`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              nameKm: trimmedKm,
+              nameEn: trimmedEn,
+              phone: formPhone,
+              email: formEmail,
+              guestGroupId: formGroupId,
+              maxAttendees: formMaxAttendees,
+              notes: formNotes,
+            }),
+          });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setFormError(data.error || 'មិនអាចរក្សាទុកព័ត៌មានភ្ញៀវបានទេ (Failed to save guest)');
+        return;
       }
 
       setIsAddModalOpen(false);
@@ -204,6 +216,7 @@ export default function AdminGuestsPage() {
       fetchGuests(weddingId, searchQuery, selectedGroup, selectedRsvp);
     } catch (err) {
       console.error(err);
+      setFormError('មានបញ្ហាក្នុងការតភ្ជាប់ (Network error)');
     } finally {
       setFormSaving(false);
     }
@@ -223,13 +236,22 @@ export default function AdminGuestsPage() {
 
   const openEditModal = (guest: GuestRow) => {
     setEditingGuest(guest);
-    setFormNameKm(guest.nameKm);
-    setFormNameEn(guest.nameEn);
+    const km = (guest.nameKm || '').trim();
+    const en = (guest.nameEn || '').trim();
+    if (km && en && km.toLowerCase() === en.toLowerCase()) {
+      const hasKhmerChars = /[\u1780-\u17FF]/.test(km);
+      setFormNameKm(hasKhmerChars ? km : '');
+      setFormNameEn(hasKhmerChars ? '' : en);
+    } else {
+      setFormNameKm(guest.nameKm || '');
+      setFormNameEn(guest.nameEn || '');
+    }
     setFormPhone(guest.phone || '');
     setFormEmail(guest.email || '');
     setFormGroupId(guest.groupId || '');
     setFormMaxAttendees(guest.maxAttendees || 2);
     setFormNotes(guest.notes || '');
+    setFormError('');
     setIsAddModalOpen(true);
   };
 
@@ -241,6 +263,7 @@ export default function AdminGuestsPage() {
     setFormGroupId('');
     setFormMaxAttendees(2);
     setFormNotes('');
+    setFormError('');
   };
 
   const guestExportColumns: ExportColumn<GuestRow>[] = [
@@ -415,11 +438,12 @@ export default function AdminGuestsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-bold text-sm text-stone-900 break-words">
-                        {g.nameKm}
+                        {g.nameKm || g.nameEn}
                       </div>
-                      {g.nameEn && (
-                        <div className="text-[11px] text-stone-400 truncate">{g.nameEn}</div>
-                      )}
+                      {g.nameEn &&
+                        g.nameEn.trim().toLowerCase() !== (g.nameKm || '').trim().toLowerCase() && (
+                          <div className="text-[11px] text-stone-400 truncate">{g.nameEn}</div>
+                        )}
                     </div>
                     <span
                       className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${rsvpColor}`}
@@ -510,7 +534,7 @@ export default function AdminGuestsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteGuest(g.id, g.nameKm)}
+                      onClick={() => handleDeleteGuest(g.id, g.nameKm || g.nameEn)}
                       className="p-2 rounded-lg border border-stone-200 hover:border-rose-500 text-rose-600 cursor-pointer"
                       title="Delete Guest"
                     >
@@ -564,8 +588,11 @@ export default function AdminGuestsPage() {
                   return (
                     <tr key={g.id} className="hover:bg-stone-50/70 transition-colors">
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-stone-900">{g.nameKm}</div>
-                        <div className="text-[11px] text-stone-400 font-normal">{g.nameEn}</div>
+                        <div className="font-bold text-stone-900">{g.nameKm || g.nameEn}</div>
+                        {g.nameEn &&
+                          g.nameEn.trim().toLowerCase() !== (g.nameKm || '').trim().toLowerCase() && (
+                            <div className="text-[11px] text-stone-400 font-normal">{g.nameEn}</div>
+                          )}
                       </td>
                       <td className="py-3.5 px-4 font-mono text-stone-600">
                         {g.phone || '—'}
@@ -664,7 +691,7 @@ export default function AdminGuestsPage() {
                           {/* Delete */}
                           <button
                             type="button"
-                            onClick={() => handleDeleteGuest(g.id, g.nameKm)}
+                            onClick={() => handleDeleteGuest(g.id, g.nameKm || g.nameEn)}
                             className="p-1.5 rounded-lg border border-stone-200 hover:border-rose-500 text-rose-600 transition-colors cursor-pointer"
                             title="Delete Guest"
                           >
@@ -697,32 +724,48 @@ export default function AdminGuestsPage() {
             </h2>
 
             <form onSubmit={handleSaveGuest} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium font-khmer text-stone-700 mb-1">
-                    ឈ្មោះជាភាសាខ្មែរ (Khmer Name) *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formNameKm}
-                    onChange={(e) => setFormNameKm(e.target.value)}
-                    placeholder="ឧ. លោក វិបុល ទេព"
-                    className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm font-khmer focus:border-[#d4af37] outline-none"
-                  />
+              {formError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-khmer">
+                  {formError}
                 </div>
-                <div>
-                  <label className="block text-xs font-medium font-khmer text-stone-700 mb-1">
-                    ឈ្មោះជាភាសាអង់គ្លេស (English Name)
-                  </label>
-                  <input
-                    type="text"
-                    value={formNameEn}
-                    onChange={(e) => setFormNameEn(e.target.value)}
-                    placeholder="e.g. Mr. Vibol Tep"
-                    className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm font-khmer focus:border-[#d4af37] outline-none"
-                  />
+              )}
+
+              <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium font-khmer text-stone-700 mb-1">
+                      ឈ្មោះជាភាសាខ្មែរ (Khmer Name)
+                    </label>
+                    <input
+                      type="text"
+                      value={formNameKm}
+                      onChange={(e) => {
+                        setFormNameKm(e.target.value);
+                        if (formError) setFormError('');
+                      }}
+                      placeholder="ឧ. លោក វិបុល ទេព"
+                      className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm font-khmer focus:border-[#d4af37] outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium font-khmer text-stone-700 mb-1">
+                      ឈ្មោះជាភាសាអង់គ្លេស (English Name)
+                    </label>
+                    <input
+                      type="text"
+                      value={formNameEn}
+                      onChange={(e) => {
+                        setFormNameEn(e.target.value);
+                        if (formError) setFormError('');
+                      }}
+                      placeholder="e.g. Mr. Vibol Tep"
+                      className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm font-khmer focus:border-[#d4af37] outline-none"
+                    />
+                  </div>
                 </div>
+                <p className="mt-1.5 text-[11px] font-khmer text-stone-400">
+                  * បញ្ចូលទាំងពីរ ឬ តែមួយ (ខ្មែរ ឬ អង់គ្លេស) ក៏បាន ប្រសិនបើមិនស្គាល់ភាសាផ្សេងទៀត
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -59,8 +59,8 @@ export async function GET(
     const existingRsvp = invitation.rsvps[0] || null;
 
     // Display names
-    const guestNameKm = guest?.nameKm || household?.householdName || 'ភ្ញៀវកិត្តិយស';
-    const guestNameEn = guest?.nameEn || household?.householdName || 'Honored Guest';
+    const guestNameKm = guest?.nameKm || guest?.nameEn || household?.householdName || 'ភ្ញៀវកិត្តិយស';
+    const guestNameEn = guest?.nameEn || guest?.nameKm || household?.householdName || 'Honored Guest';
     const maxAttendees = guest?.maxAttendees || household?.maxAttendees || 2;
 
     return NextResponse.json({

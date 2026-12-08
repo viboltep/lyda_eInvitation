@@ -167,16 +167,21 @@ export async function POST(
     const body = await request.json();
 
     const { nameKm, nameEn, phone, email, guestGroupId, maxAttendees, preferredLocale, notes } = body;
+    const trimmedNameKm = typeof nameKm === 'string' ? nameKm.trim() : '';
+    const trimmedNameEn = typeof nameEn === 'string' ? nameEn.trim() : '';
 
-    if (!nameKm && !nameEn) {
+    if (!trimmedNameKm && !trimmedNameEn) {
       return NextResponse.json({ error: 'Khmer or English name is required' }, { status: 400 });
     }
+
+    const finalNameKm = trimmedNameKm || trimmedNameEn;
+    const finalNameEn = trimmedNameEn || trimmedNameKm;
 
     const guest = await prisma.guest.create({
       data: {
         weddingId,
-        nameKm: (nameKm || nameEn).trim(),
-        nameEn: (nameEn || nameKm).trim(),
+        nameKm: finalNameKm,
+        nameEn: finalNameEn,
         phone: phone ? phone.trim() : null,
         email: email ? email.trim() : null,
         guestGroupId: guestGroupId || null,

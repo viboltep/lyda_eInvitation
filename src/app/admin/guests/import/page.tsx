@@ -72,9 +72,12 @@ export default function AdminGuestImportPage() {
       if (!line) continue;
       const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
 
+      const rawKm = cols[0] || '';
+      const rawEn = cols[1] || '';
+
       rows.push({
-        nameKm: cols[0] || '',
-        nameEn: cols[1] || cols[0] || '',
+        nameKm: rawKm || rawEn,
+        nameEn: rawEn || rawKm,
         phone: cols[2] || '',
         maxAttendees: parseInt(cols[3] || '2', 10) || 2,
         notes: cols[4] || '',
@@ -257,11 +260,12 @@ export default function AdminGuestImportPage() {
                       #{idx + 1}
                     </span>
                     <span className="font-bold text-sm text-stone-900 break-words">
-                      {row.nameKm}
+                      {row.nameKm || row.nameEn}
                     </span>
-                    {row.nameEn && (
-                      <div className="text-[11px] text-stone-500 truncate">{row.nameEn}</div>
-                    )}
+                    {row.nameEn &&
+                      row.nameEn.trim().toLowerCase() !== (row.nameKm || '').trim().toLowerCase() && (
+                        <div className="text-[11px] text-stone-500 truncate">{row.nameEn}</div>
+                      )}
                   </div>
                   <span className="shrink-0 px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-[11px] font-mono font-bold text-stone-700">
                     {row.maxAttendees} កៅអី
