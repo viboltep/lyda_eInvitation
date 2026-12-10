@@ -47,20 +47,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? `សូមគោរពអញ្ជើញចូលរួមជាអធិបតី និងជាភ្ញៀវកិត្តិយសក្នុងពិធីរៀបអាពាហ៍ពិពាហ៍ • ${dateKm} នៅ${venueLabel}។`
     : `You are cordially invited to celebrate the wedding ceremony of ${wedding.groomNameEn} & ${wedding.brideNameEn} on ${dateEn} at ${venueLabel}.`;
 
-  const pagePath = `/${locale || 'km'}/w/${slug}`;
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://daradouang-lyda.vbtechsolution.dev').replace(/\/+$/, '');
+  const pageUrl = `${appUrl}/${locale || 'km'}/w/${slug}`;
+  const ogImageUrl = `${appUrl}/og-cover.jpg`;
 
   return {
     title,
     description,
     openGraph: {
       type: 'website',
-      url: pagePath,
+      url: pageUrl,
+      siteName: isKm ? 'សិរីមង្គលអាពាហ៍ពិពាហ៍ — តារ៉ាឌួង & លីដា' : 'Wedding Invitation — Dara Duong & Sam Lyda',
       title,
       description,
       locale: isKm ? 'km_KH' : 'en_US',
       images: [
         {
-          url: '/og-cover.jpg',
+          url: ogImageUrl,
+          secureUrl: ogImageUrl,
           width: 1200,
           height: 630,
           type: 'image/jpeg',
@@ -72,7 +76,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: 'summary_large_image',
       title,
       description,
-      images: ['/og-cover.jpg'],
+      images: [ogImageUrl],
     },
   };
 }

@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   output: "standalone",
   poweredByHeader: false,
+  // Always render OpenGraph metadata synchronously in <head> for Messenger (Facebot), Telegram, WhatsApp, etc.
+  htmlLimitedBots: /.*/,
   images: {
     remotePatterns,
   },

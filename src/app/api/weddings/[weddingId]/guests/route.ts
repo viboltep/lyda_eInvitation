@@ -29,9 +29,10 @@ export async function GET(
     const query = searchParams.get('q') || '';
     const groupId = searchParams.get('groupId') || '';
     const rsvpStatus = searchParams.get('rsvpStatus') || '';
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '50', 10);
-    const skip = (page - 1) * limit;
+    const rawPage = parseInt(searchParams.get('page') || '1', 10);
+    const rawLimit = parseInt(searchParams.get('limit') || '25', 10);
+    const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 5000) : 25;
 
     const where: Prisma.GuestWhereInput = {
       weddingId,
@@ -51,7 +52,7 @@ export async function GET(
       where.guestGroupId = groupId;
     }
 
-    const guests = await prisma.guest.findMany({
+    const allMatchingGuests = await prisma.guest.findMany({
       where,
       include: {
         guestGroup: true,
@@ -62,22 +63,39 @@ export async function GET(
         },
       },
       orderBy: { createdAt: 'desc' },
-      skip,
-      take: limit,
     });
 
-    const totalCount = await prisma.guest.count({ where });
+    // Filter by RSVP status across all matching guests before applying pagination
+    const rsvpFilteredGuests = rsvpStatus
+      ? allMatchingGuests.filter((g) => {
+          const rsvp = g.invitations[0]?.rsvps[0];
+          if (rsvpStatus === 'NO_RESPONSE') {
+            return !rsvp;
+          }
+          return rsvp?.attendanceStatus === rsvpStatus;
+        })
+      : allMatchingGuests;
 
-    // Filter by RSVP status if requested
-    let filteredGuests = guests;
-    if (rsvpStatus) {
-      filteredGuests = guests.filter((g) => {
-        const rsvp = g.invitations[0]?.rsvps[0];
-        if (rsvpStatus === 'NO_RESPONSE') {
-          return !rsvp;
-        }
-        return rsvp?.attendanceStatus === rsvpStatus;
-      });
+    const totalCount = rsvpFilteredGuests.length;
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+    const safePage = Math.min(page, totalPages);
+    const safeSkip = (safePage - 1) * limit;
+    const filteredGuests = rsvpFilteredGuests.slice(safeSkip, safeSkip + limit);
+
+    // Count total opened across all matching guests (not just current page)
+    const allInvitationIds = rsvpFilteredGuests
+      .map((g) => g.invitations[0]?.id)
+      .filter((id): id is string => Boolean(id));
+
+    let openedCount = 0;
+    if (allInvitationIds.length > 0) {
+      const countRows = await prisma.$queryRaw<Array<{ cnt: number | bigint }>>`
+        SELECT COUNT(*) as cnt
+        FROM "Invitation"
+        WHERE "id" IN (${Prisma.join(allInvitationIds)})
+          AND ("firstOpenedAt" IS NOT NULL OR "lastOpenedAt" IS NOT NULL)
+      `;
+      openedCount = Number(countRows[0]?.cnt ?? 0);
     }
 
     // Load open-tracking columns safely via parameterized SQL so it stays resilient even across hot schema pushes
@@ -143,10 +161,14 @@ export async function GET(
         };
       }),
       pagination: {
-        page,
+        page: safePage,
         limit,
         total: totalCount,
-        totalPages: Math.ceil(totalCount / limit),
+        totalPages,
+      },
+      summary: {
+        total: totalCount,
+        openedCount,
       },
     });
   } catch (error: unknown) {

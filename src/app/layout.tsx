@@ -21,7 +21,8 @@ export const metadata: Metadata = {
     locale: 'km_KH',
     images: [
       {
-        url: '/og-cover.jpg',
+        url: `${APP_URL}/og-cover.jpg`,
+        secureUrl: `${APP_URL}/og-cover.jpg`,
         width: 1200,
         height: 630,
         type: 'image/jpeg',

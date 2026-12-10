@@ -9,10 +9,13 @@ export function generateInvitationToken(prefix: string = ''): string {
     const sanitizedPrefix = prefix
       .toLowerCase()
       .trim()
-      .replace(/[^a-z0-9]/g, '-')
-      .replace(/-+/g, '-')
-      .slice(0, 20);
-    return `${sanitizedPrefix}-${randomBytes.slice(0, 8)}`;
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 20)
+      .replace(/-+$/, '');
+    if (sanitizedPrefix) {
+      return `${sanitizedPrefix}-${randomBytes.slice(0, 8)}`;
+    }
   }
   return randomBytes;
 }

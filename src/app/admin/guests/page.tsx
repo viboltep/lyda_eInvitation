@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -13,6 +13,8 @@ import {
   Upload,
   X,
   Eye,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import QRCodeModal from '@/components/dashboard/QRCodeModal';
 import type { InvitationCardWeddingInfo } from '@/lib/invitationCardCanvas';
@@ -71,6 +73,11 @@ export default function AdminGuestsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGroup, setSelectedGroup] = useState('');
   const [selectedRsvp, setSelectedRsvp] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [openedCount, setOpenedCount] = useState(0);
 
   // Modal states
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -93,36 +100,8 @@ export default function AdminGuestsPage() {
   const [formSaving, setFormSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  useEffect(() => {
-    async function init() {
-      try {
-        const wRes = await fetch('/api/weddings');
-        const wData = await wRes.json();
-        const firstWedding = wData.weddings?.[0];
-        if (firstWedding?.id) {
-          setWeddingId(firstWedding.id);
-          fetchGuests(firstWedding.id);
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    }
-    init();
-  }, []);
-
-  async function fetchGuests(id: string, q = '', grp = '', rsvp = '') {
-    setLoading(true);
+  const fetchWeddingDetails = useCallback(async (id: string) => {
     try {
-      const url = new URL(`/api/weddings/${id}/guests`, window.location.origin);
-      if (q) url.searchParams.set('q', q);
-      if (grp) url.searchParams.set('groupId', grp);
-      if (rsvp) url.searchParams.set('rsvpStatus', rsvp);
-
-      const res = await fetch(url.toString());
-      const data = await res.json();
-      setGuests(data.guests || []);
-
-      // fetch groups & wedding details for invitation card
       const gRes = await fetch(`/api/weddings/${id}`);
       const gData = await gRes.json();
       setGroups(gData.wedding?.guestGroups || []);
@@ -139,14 +118,87 @@ export default function AdminGuestsPage() {
       }
     } catch (err) {
       console.error(err);
-    } finally {
-      setLoading(false);
     }
-  }
+  }, []);
+
+  const fetchGuests = useCallback(
+    async (
+      id: string,
+      q = '',
+      grp = '',
+      rsvp = '',
+      page = 1,
+      limit = 25
+    ) => {
+      setLoading(true);
+      try {
+        const url = new URL(`/api/weddings/${id}/guests`, window.location.origin);
+        if (q) url.searchParams.set('q', q);
+        if (grp) url.searchParams.set('groupId', grp);
+        if (rsvp) url.searchParams.set('rsvpStatus', rsvp);
+        url.searchParams.set('page', String(page));
+        url.searchParams.set('limit', String(limit));
+
+        const res = await fetch(url.toString());
+        const data = await res.json();
+        setGuests(data.guests || []);
+        setCurrentPage(data.pagination?.page || page);
+        setTotalCount(data.pagination?.total ?? (data.guests?.length || 0));
+        setTotalPages(data.pagination?.totalPages || 1);
+        setOpenedCount(
+          data.summary?.openedCount ??
+            (data.guests || []).filter((g: GuestRow) => Boolean(g.lastOpenedAt || g.firstOpenedAt)).length
+        );
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    async function init() {
+      try {
+        const wRes = await fetch('/api/weddings');
+        const wData = await wRes.json();
+        const firstWedding = wData.weddings?.[0];
+        if (firstWedding?.id) {
+          setWeddingId(firstWedding.id);
+          await Promise.all([
+            fetchWeddingDetails(firstWedding.id),
+            fetchGuests(firstWedding.id, '', '', '', 1, 25),
+          ]);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    init();
+  }, [fetchWeddingDetails, fetchGuests]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (weddingId) fetchGuests(weddingId, searchQuery, selectedGroup, selectedRsvp);
+    if (weddingId) {
+      setCurrentPage(1);
+      fetchGuests(weddingId, searchQuery, selectedGroup, selectedRsvp, 1, pageSize);
+    }
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    if (!weddingId || nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
+    setCurrentPage(nextPage);
+    fetchGuests(weddingId, searchQuery, selectedGroup, selectedRsvp, nextPage, pageSize);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePageSizeChange = (nextSize: number) => {
+    setPageSize(nextSize);
+    setCurrentPage(1);
+    if (weddingId) {
+      fetchGuests(weddingId, searchQuery, selectedGroup, selectedRsvp, 1, nextSize);
+    }
   };
 
   const handleCopyLink = (token: string) => {
@@ -213,7 +265,7 @@ export default function AdminGuestsPage() {
       setIsAddModalOpen(false);
       setEditingGuest(null);
       resetForm();
-      fetchGuests(weddingId, searchQuery, selectedGroup, selectedRsvp);
+      fetchGuests(weddingId, searchQuery, selectedGroup, selectedRsvp, editingGuest ? currentPage : 1, pageSize);
     } catch (err) {
       console.error(err);
       setFormError('មានបញ្ហាក្នុងការតភ្ជាប់ (Network error)');
@@ -228,7 +280,7 @@ export default function AdminGuestsPage() {
       await fetch(`/api/weddings/${weddingId}/guests/${guestId}`, {
         method: 'DELETE',
       });
-      fetchGuests(weddingId, searchQuery, selectedGroup, selectedRsvp);
+      fetchGuests(weddingId, searchQuery, selectedGroup, selectedRsvp, currentPage, pageSize);
     } catch (err) {
       console.error(err);
     }
@@ -285,7 +337,21 @@ export default function AdminGuestsPage() {
     { header: 'កំណត់ចំណាំ (Notes)', accessor: (g) => g.notes || '' },
   ];
 
-  const handleExportGuestsExcel = () => {
+  const fetchAllMatchingGuestsForExport = async (): Promise<GuestRow[]> => {
+    if (!weddingId) return guests;
+    const url = new URL(`/api/weddings/${weddingId}/guests`, window.location.origin);
+    if (searchQuery) url.searchParams.set('q', searchQuery);
+    if (selectedGroup) url.searchParams.set('groupId', selectedGroup);
+    if (selectedRsvp) url.searchParams.set('rsvpStatus', selectedRsvp);
+    url.searchParams.set('page', '1');
+    url.searchParams.set('limit', '5000');
+    const res = await fetch(url.toString());
+    const data = await res.json();
+    return data.guests || guests;
+  };
+
+  const handleExportGuestsExcel = async () => {
+    const allRows = await fetchAllMatchingGuestsForExport();
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const colsWithLink: ExportColumn<GuestRow>[] = [
       ...guestExportColumns,
@@ -298,23 +364,24 @@ export default function AdminGuestsPage() {
       filename: 'wedding-guests',
       sheetName: 'Guests',
       columns: colsWithLink,
-      rows: guests,
+      rows: allRows,
     });
   };
 
-  const handleExportGuestsPdf = () => {
-    const attending = guests.filter((g) => g.rsvpStatus === 'ATTENDING').length;
+  const handleExportGuestsPdf = async () => {
+    const allRows = await fetchAllMatchingGuestsForExport();
+    const attending = allRows.filter((g) => g.rsvpStatus === 'ATTENDING').length;
     exportTableToPdf({
       filename: 'wedding-guests',
       title: 'បញ្ជីភ្ញៀវកិត្តិយស (Guest List)',
       subtitle: 'បញ្ជីឈ្មោះភ្ញៀវ និងស្ថានភាព RSVP',
       orientation: 'landscape',
       summary: [
-        { label: 'ភ្ញៀវសរុប (Total)', value: `${guests.length}` },
+        { label: 'ភ្ញៀវសរុប (Total)', value: `${allRows.length}` },
         { label: 'ចូលរួម (Attending)', value: `${attending}` },
       ],
       columns: guestExportColumns,
-      rows: guests,
+      rows: allRows,
     });
   };
 
@@ -327,11 +394,8 @@ export default function AdminGuestsPage() {
             ការគ្រប់គ្រងបញ្ជីភ្ញៀវ (Guest Management)
           </h1>
           <p className="text-xs text-stone-500 font-khmer mt-0.5">
-            ចំនួនភ្ញៀវសរុប: {guests.length} នាក់ • បានបើកសំបុត្រ:{' '}
-            <strong className="text-emerald-700">
-              {guests.filter((g) => Boolean(g.lastOpenedAt || g.firstOpenedAt)).length}
-            </strong>{' '}
-            នាក់
+            ចំនួនភ្ញៀវសរុប: {totalCount} នាក់ • បានបើកសំបុត្រ:{' '}
+            <strong className="text-emerald-700">{openedCount}</strong> នាក់
           </p>
         </div>
 
@@ -379,7 +443,12 @@ export default function AdminGuestsPage() {
 
         <select
           value={selectedGroup}
-          onChange={(e) => setSelectedGroup(e.target.value)}
+          onChange={(e) => {
+            const nextGroup = e.target.value;
+            setSelectedGroup(nextGroup);
+            setCurrentPage(1);
+            if (weddingId) fetchGuests(weddingId, searchQuery, nextGroup, selectedRsvp, 1, pageSize);
+          }}
           className="px-3 py-2 rounded-xl border border-stone-200 text-xs sm:text-sm font-khmer bg-white outline-none focus:border-[#d4af37]"
         >
           <option value="">គ្រប់ក្រុមទាំងអស់ (All Groups)</option>
@@ -392,7 +461,12 @@ export default function AdminGuestsPage() {
 
         <select
           value={selectedRsvp}
-          onChange={(e) => setSelectedRsvp(e.target.value)}
+          onChange={(e) => {
+            const nextRsvp = e.target.value;
+            setSelectedRsvp(nextRsvp);
+            setCurrentPage(1);
+            if (weddingId) fetchGuests(weddingId, searchQuery, selectedGroup, nextRsvp, 1, pageSize);
+          }}
           className="px-3 py-2 rounded-xl border border-stone-200 text-xs sm:text-sm font-khmer bg-white outline-none focus:border-[#d4af37]"
         >
           <option value="">គ្រប់ស្ថានភាព RSVP (All Statuses)</option>
@@ -706,6 +780,91 @@ export default function AdminGuestsPage() {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Bar */}
+        {!loading && totalCount > 0 && (
+          <div className="px-4 py-3.5 border-t border-stone-200 bg-stone-50/70 flex flex-col sm:flex-row items-center justify-between gap-3 font-khmer">
+            <div className="flex items-center gap-3 text-xs text-stone-600">
+              <span>
+                បង្ហាញ{' '}
+                <strong className="text-stone-900">
+                  {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, totalCount)}
+                </strong>{' '}
+                នៃ <strong className="text-stone-900">{totalCount}</strong> នាក់
+              </span>
+              <select
+                value={pageSize}
+                onChange={(e) => handlePageSizeChange(Number(e.target.value))}
+                aria-label="Rows per page"
+                className="px-2 py-1 rounded-lg border border-stone-200 bg-white text-xs text-stone-700 outline-none focus:border-[#d4af37]"
+              >
+                <option value={25}>25 / ទំព័រ</option>
+                <option value={50}>50 / ទំព័រ</option>
+                <option value={100}>100 / ទំព័រ</option>
+              </select>
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage <= 1}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-700 hover:border-[#d4af37] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">មុន</span>
+                </button>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter(
+                    (p) =>
+                      p === 1 ||
+                      p === totalPages ||
+                      Math.abs(p - currentPage) <= 1
+                  )
+                  .reduce<(number | 'ellipsis')[]>((acc, p, idx, arr) => {
+                    if (idx > 0 && p - arr[idx - 1] > 1) acc.push('ellipsis');
+                    acc.push(p);
+                    return acc;
+                  }, [])
+                  .map((item, idx) =>
+                    item === 'ellipsis' ? (
+                      <span key={`e-${idx}`} className="px-1.5 text-xs text-stone-400">
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => handlePageChange(item)}
+                        aria-current={item === currentPage ? 'page' : undefined}
+                        className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          item === currentPage
+                            ? 'bg-stone-900 text-white shadow-xs'
+                            : 'bg-white border border-stone-200 text-stone-700 hover:border-[#d4af37]'
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage >= totalPages}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-xs font-medium text-stone-700 hover:border-[#d4af37] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  aria-label="Next page"
+                >
+                  <span className="hidden sm:inline">បន្ទាប់</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Add / Edit Guest Modal */}
