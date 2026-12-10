@@ -28,8 +28,10 @@ set +a
 docker compose pull app
 docker compose up -d --no-build --remove-orphans
 
-echo "==> Syncing Prisma schema..."
-docker compose exec -T app node /app/node_modules/prisma/build/index.js db push --skip-generate
+if [ "${RUN_PRISMA_PUSH:-0}" = "1" ]; then
+  echo "==> Syncing Prisma schema..."
+  docker compose exec -T app node /app/node_modules/prisma/build/index.js db push --skip-generate
+fi
 
 echo "==> Pruning old unused Docker images..."
 docker image prune -f >/dev/null 2>&1 || true
