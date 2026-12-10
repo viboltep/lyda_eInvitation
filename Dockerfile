@@ -12,7 +12,7 @@ WORKDIR /app
 FROM base AS deps
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 RUN npx prisma generate
 
 # 2. Build the Next.js standalone production bundle
@@ -23,7 +23,7 @@ ENV DATABASE_URL="file:/tmp/build.db"
 ENV NEXT_PUBLIC_MEDIA_BASE_URL=$NEXT_PUBLIC_MEDIA_BASE_URL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+RUN --mount=type=cache,target=/app/.next/cache npm run build
 
 # 3. Minimal production runner
 FROM base AS runner
@@ -35,20 +35,18 @@ ENV PORT=3000
 RUN groupadd --system --gid 1001 nodejs \
  && useradd --system --uid 1001 --gid nodejs nextjs
 
-# Copy static assets and standalone server
-COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-
-# Copy Prisma schema, CLI, generated client, and seed script for migrations/seeding
+# Install sharp & copy Prisma CLI/client BEFORE app code so these heavy layers stay cached across deploys
+RUN --mount=type=cache,target=/root/.npm npm install --no-save --omit=dev sharp
 COPY --from=deps /app/prisma ./prisma
 COPY --from=deps /app/node_modules/prisma ./node_modules/prisma
 COPY --from=deps /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=deps /app/node_modules/.bin/prisma ./node_modules/.bin/prisma
-COPY --from=builder /app/scripts/seed.mjs ./scripts/seed.mjs
 
-# Install sharp for fast, low-memory Next.js Image Optimization in production
-RUN npm install --no-save --omit=dev sharp
+# Copy static assets, standalone server, and seed script (changes per deploy)
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder /app/scripts/seed.mjs ./scripts/seed.mjs
 
 # Prepare persistent mount points owned by nextjs (uid 1001)
 RUN mkdir -p /app/data /app/public/uploads /app/.next/cache \
