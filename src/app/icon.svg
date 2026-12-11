@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#614239" />
+      <stop offset="65%" stop-color="#4D342F" />
+      <stop offset="100%" stop-color="#35221D" />
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0c7" />
+      <stop offset="45%" stop-color="#e3c06f" />
+      <stop offset="100%" stop-color="#b58d3b" />
+    </linearGradient>
+  </defs>
+
+  <!-- Warm Chocolate-Espresso Rounded Crest -->
+  <rect x="4" y="4" width="172" height="172" rx="40" fill="url(#bg)" />
+
+  <!-- Ornate Double Gold Ring -->
+  <circle cx="90" cy="90" r="74" fill="none" stroke="url(#gold)" stroke-width="3.2" opacity="0.92" />
+  <circle cx="90" cy="90" r="66" fill="none" stroke="url(#gold)" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.7" />
+
+  <!-- Tiny Top & Bottom Gold Diamond Accents -->
+  <path d="M90 11 L94 16 L90 21 L86 16 Z" fill="url(#gold)" />
+  <path d="M90 159 L94 164 L90 169 L86 164 Z" fill="url(#gold)" />
+
+  <!-- Luxury Serif Couple Monogram (D & L) -->
+  <text
+    x="50%"
+    y="54%"
+    text-anchor="middle"
+    dominant-baseline="central"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="68"
+    font-weight="600"
+    letter-spacing="2"
+    fill="url(#gold)"
+  >
+    DL
+  </text>
+</svg>

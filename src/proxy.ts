@@ -128,6 +128,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Run on all routes except static assets so real guest page loads stay fast
-    '/((?!_next/static|_next/image|favicon\\.ico|fonts/|icons/|portraits/|qr/|audio/|images/|og-cover\\.jpg).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|icon\\.svg|apple-icon\\.png|fonts/|icons/|portraits/|qr/|audio/|images/|og-cover\\.jpg).*)',
   ],
 };
