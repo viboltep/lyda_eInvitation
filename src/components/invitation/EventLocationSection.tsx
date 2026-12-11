@@ -30,24 +30,24 @@ export default function EventLocationSection({
     nameEn: 'Mohamongkol Restaurant',
     addressKm: 'ភូមិថ្មី ឃុំគោកធ្លកក្រោម ស្រុកជីក្រែង ខេត្តសៀមរាប',
     addressEn: 'Thmey Village, Kokthlokkrom Commune, Chikreng District, Siem Reap Province',
-    mapUrl: 'https://maps.google.com/?q=Mohamongkol+Restaurant+Chikreng+Siem+Reap',
-    latitude: 13.1284,
-    longitude: 104.2412,
-    contactPhone: '012 795 924',
+    mapUrl: 'https://maps.app.goo.gl/ow5yiK3k7cWDiKm58',
+    latitude: 13.1280368,
+    longitude: 104.3384999,
+    contactPhone: '017 948 465',
   };
 
   const currentVenue = { ...defaultVenue, ...venue };
-  const lat = currentVenue.latitude ?? 13.1284;
-  const lng = currentVenue.longitude ?? 104.2412;
+  const lat = currentVenue.latitude ?? 13.1280368;
+  const lng = currentVenue.longitude ?? 104.3384999;
 
   // Single Google Maps Link (opens Google Maps App or Web)
   const googleMapsUrl = currentVenue.mapUrl || `https://maps.google.com/?q=${lat},${lng}`;
-  const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${lat},${lng}&hl=${isKm ? 'km' : 'en'}&z=15&output=embed`;
+  const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${lat},${lng}&hl=${isKm ? 'km' : 'en'}&z=16&output=embed`;
 
   // Only ONE primary contact phone number
   const singleContactPhone = currentVenue.contactPhone
     ? currentVenue.contactPhone.split('/')[0].trim()
-    : '012 795 924';
+    : '017 948 465';
 
   return (
     <section className="py-12 px-4 max-w-3xl mx-auto" id="location">

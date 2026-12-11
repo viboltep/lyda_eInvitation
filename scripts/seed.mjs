@@ -74,9 +74,7 @@ async function main() {
       ],
     },
     contacts: [
-      { name: 'អ្នកសម្របសម្រួលមង្គលការ (Coordination)', phone: '012 795 924' },
-      { name: 'ទំនាក់ទំនងទូទៅ (Information)', phone: '097 7457 567' },
-      { name: 'ទទួលភ្ញៀវ (Reception)', phone: '078 23 04 95' },
+      { name: 'អ្នកសម្របសម្រួលមង្គលការ (Coordination)', phone: '017 948 465' },
     ],
   });
 
@@ -161,10 +159,10 @@ async function main() {
       nameEn: 'Mohamongkol Restaurant',
       addressKm: 'ភូមិថ្មី ឃុំគោកធ្លកក្រោម ស្រុកជីក្រែង ខេត្តសៀមរាប',
       addressEn: 'Thmey Village, Kokthlokkrom Commune, Chikreng District, Siem Reap Province',
-      mapUrl: 'https://maps.google.com/?q=Mohamongkol+Restaurant+Chikreng+Siem+Reap',
-      latitude: 13.1284,
-      longitude: 104.2412,
-      contactPhone: '012 795 924 / 097 7457 567 / 078 23 04 95',
+      mapUrl: 'https://maps.app.goo.gl/ow5yiK3k7cWDiKm58',
+      latitude: 13.1280368,
+      longitude: 104.3384999,
+      contactPhone: '017 948 465',
     },
   });
 
