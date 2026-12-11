@@ -13,11 +13,8 @@
 		-X-Powered-By
 	}
 
-	# Block common vulnerability scanners before they reach Next.js
-	@scanners {
-		path /.env* /.git* /wp-admin* /wp-login* /wp-content* /wp-includes* /xmlrpc.php /phpmyadmin* /pma* /*.php /*.asp /*.aspx /*.jsp
-	}
-	respond @scanners 404
+	# Note: Vulnerability scanner blocking (404) & DDoS flood alerts (429 + Telegram)
+	# are handled in Next.js proxy.ts so real-time Telegram notifications fire on probes.
 
 	# Allow up to 105MB uploads (supports up to 100MB video uploads to R2 + multipart overhead)
 	request_body {

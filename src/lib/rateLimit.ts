@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { sendSecurityTelegramAlert } from '@/lib/telegramAlert';
 
 interface RateLimitBucket {
   count: number;
@@ -62,6 +63,22 @@ export function checkRateLimit(
   existing.count += 1;
   if (existing.count > options.limit) {
     const retryAfterSec = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+    let reqPath = options.namespace;
+    try {
+      reqPath = new URL(request.url).pathname;
+    } catch {
+      // fallback to namespace
+    }
+    sendSecurityTelegramAlert({
+      type: 'RATE_LIMIT',
+      ip,
+      country: request.headers.get('cf-ipcountry')?.trim() || undefined,
+      path: reqPath,
+      method: request.method,
+      userAgent: request.headers.get('user-agent') || undefined,
+      reason: `API rate limit exceeded (${options.namespace}: >${options.limit} req/${Math.round(options.windowMs / 1000)}s)`,
+      hitCount: existing.count,
+    });
     return NextResponse.json(
       { error: 'Too many requests. Please try again later.' },
       {
